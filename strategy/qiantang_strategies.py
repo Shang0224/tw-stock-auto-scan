@@ -2341,11 +2341,13 @@ def st_qiantang_f2_volume_breakout_1127_old(
   return False, {}
 
 def st_qiantang_f2_volume_breakout(
-    df_single: pd.DataFrame,
-    profile: dict = None,
-    verbose: bool = DEBUG_VERBOSE,
-    market_info: dict = None,  # 當日大盤秒查資料字典
-) -> tuple[bool, dict]:
+    df_single: pd.DataFrame,  # 輸入單一股票的歷史 K 線 DataFrame 資料
+    profile: dict = None,  # 輸入策略參數設定字典，若未指定則預設為 None
+    verbose: bool = DEBUG_VERBOSE,  # 設定是否輸出詳細診斷日誌，預設參照系統 DEBUG_VERBOSE 開關
+    market_info: dict = None,  # 輸入當日大盤秒查資料字典，用於檢驗大盤風控條件
+) -> tuple[
+    bool, dict
+]:  # 定義回傳型態為 tuple：第一個元素為布林值 (是否觸發)，第二個元素為策略資訊字典
   """【F2_出量上輕 (雙軌成交金額優化版 - T-1 Level 2 跳空與 T-2 實體洗盤升級版)】
 
   雙軌觸發機制：
@@ -2365,9 +2367,10 @@ def st_qiantang_f2_volume_breakout(
         ★ T-1 與 T 日最低價均不跌破 T-2 發動日最低價 (洗盤不破底)
         ★ 今日 (T) 收實體紅 K 且 收盤價 >= T-2 實體下緣 (Close_T >= Open_T-2)
   """
+  # 取得當前函式的名稱（即 "st_qiantang_f2_volume_breakout"），供日誌與回傳字典使用
   func_name = sys._getframe().f_code.co_name
 
-  # 呼叫獨立大盤風控函數，未通過則立即中斷回傳
+  # 呼叫獨立大盤風控檢查函數，以「大盤站在 EMA60 之上」作為濾網條件；若大盤未通過風控則立即回傳 False 與空字典
   if not check_market_risk(
       market_info,
       check_market_trend,
@@ -2375,58 +2378,83 @@ def st_qiantang_f2_volume_breakout(
       verbose=verbose,
       filter_key="taiex_EMA60",
   ):
-    return False, {}
+    return False, {}  # 大盤風控未通過，傳回 (False, {}) 中斷策略
 
+  # 若未傳入 profile 設定字典，則預設初始化為空字典 {}
   profile = profile or {}
 
-  # 歷史資料至少需 4 筆以支援 T-2 與其前一日的突破判定 (T, T-1, T-2, T-3)
+  # 驗證單股歷史 K 線筆數：至少需要 4 筆資料以支援當日 (T0)、昨日 (T-1)、前日 (T-2) 及前三日 (T-3) 的邏輯計算
   if len(df_single) < 4:
-    if verbose:
+    if verbose:  # 若開啟詳細日誌輸出，則印出資料筆數不足的警告訊息
       print(f"❌ [{func_name}] K線資料筆數不足 4 筆 (目前: {len(df_single)})")
-    return False, {}
+    return False, {}  # 資料筆數不足，傳回 (False, {}) 中斷策略
 
+  # 取出 K 線表中最新的一筆資料列，代表當日 (T0)
   today = df_single.iloc[-1]
+  # 取出 K 線表中倒數第二筆資料列，代表前一日 (T-1)
   d1 = df_single.iloc[-2]
+  # 取出 K 線表中倒數第三筆資料列，代表前二日 (T-2)
   d2 = df_single.iloc[-3]
 
-  # 內部工具函式：檢測延後 delay_days 天前 (pos = len(df_single) - 1 - delay_days) 是否符合基礎 F2 突破
   # -------------------------------------------------------------
-  def _check_f2_base_signal(delay_days: int) -> tuple[bool, dict]:
+  # 內部私有輔助函式：檢測距今 delay_days 天前 (pos = len(df_single) - 1 - delay_days) 是否符合基礎 F2 爆量突破
+  # -------------------------------------------------------------
+  def _check_f2_base_signal(
+      delay_days: int,
+  ) -> tuple[bool, dict]:  # 傳入延後確認天數 delay_days (例如 1 代表 T-1，2 代表 T-2)
+    # 計算檢測目標在 df_single 中的整數索引位址 pos
     pos = len(df_single) - 1 - delay_days
+    # 若計算出的索引位置小於 1，代表無法取得該發動日的前一日 (pos - 1) 資料，回傳失敗
     if pos < 1:
       return False, {}
 
+    # 取出發動目標日 (T-delay_days) 的 K 線資料列
     cur = df_single.iloc[pos]
+    # 取出發動目標日前一日 (T-delay_days-1) 的 K 線資料列，用以比較量價增幅
     prev = df_single.iloc[pos - 1]
 
-    # 直接索取欄位，若不存在則拋出 KeyError 異常
+    # 直接索取發動日與前一日的收盤價，若欄位不存在會直接拋出 KeyError
     c0, c1 = cur["close"], prev["close"]
+    # 索取發動日的輕鬆線價格 (easy_line)
     e0 = cur["easy_line"]
+    # 索取發動日與前一日的成交量 (股數)
     v0, v1 = cur["Trading_Volume"], prev["Trading_Volume"]
 
+    # 基礎條件 1：發動日收盤價必須高於輕鬆線價格 (c0 > e0)，代表站上輕鬆線起漲
     cond1_above_easy = c0 > e0
+    # 基礎條件 2：發動日收盤價必須 >= 5.0 元，過濾低價零股或異常股
     cond2_price_ok = c0 >= 5.0
+    # 基礎條件 3：發動日成交量必須 >= 350 張 (350,000 股)，確保基本的流動性門檻
     cond3_base_vol = v0 >= 350 * 1000
 
+    # 計算發動日的成交金額 (單位：億元 = 收盤價 * 股數 / 1億)
     turnover = c0 * v0 / 100_000_000
+    # 計算發動日相對前一日的收盤漲跌幅百分比 (需先驗證數值有效性與前日收盤 > 0)
     change_pct = (
-        (c0 - c1) / c1 * 100.0 if is_valid(c0) and is_valid(c1) and c1 > 0 else 0.0
+        (c0 - c1) / c1 * 100.0
+        if is_valid(c0) and is_valid(c1) and c1 > 0
+        else 0.0
     )
 
-    # 輕鬆線趨勢檢查 (當前 > 5日前)
-    if pos >= 5:
-      d5 = df_single.iloc[pos - 5]
-      e5 = d5["easy_line"]
-      cond_easy_trend = e0 > e5
+    # 檢查發動日輕鬆線本身的長線趨勢：當前輕鬆線價格是否高於 5 個交易日前的輕鬆線價格
+    if pos >= 5:  # 若歷史資料足以回溯 5 個交易日
+      d5 = df_single.iloc[pos - 5]  # 取出 5 個交易日前的 K 線列
+      e5 = d5["easy_line"]  # 取得 5 個交易日前的輕鬆線價格
+      cond_easy_trend = e0 > e5  # 判定輕鬆線是否呈向上揚升趨勢
     else:
-      cond_easy_trend = True
+      cond_easy_trend = True  # 若歷史天數不足 5 天，則預設通過趨勢檢查
 
+    # 設定模式 A (主流大中型股) 之實體紅 K 漲幅門檻：單日漲幅 >= 2.5%
     cond_strong_k_a = change_pct >= 2.5
+    # 設定模式 B (中小型飆股) 之實體紅 K 漲幅門檻：單日漲幅 >= 3.5%
     cond_strong_k_b = change_pct >= 3.5
 
+    # 設定模式 A 量增門檻：當日成交量 >= 前一日的 2.5 倍
     cond_vol_surge_a = v0 >= v1 * 2.5
+    # 設定模式 B 量增門檻：當日成交量 >= 前一日的 3.0 倍
     cond_vol_surge_b = v0 >= v1 * 3.0
 
+    # 模式 A (主流大中型股)：爆量 2.5 倍以上 且 當日成交量 >= 3,000 張 且 成交金額 >= 5.0 億元 且 漲幅>=2.5% 且 輕鬆線揚升
     mode_a = (
         cond_vol_surge_a
         and (v0 >= 3000 * 1000)
@@ -2434,6 +2462,7 @@ def st_qiantang_f2_volume_breakout(
         and cond_strong_k_a
         and cond_easy_trend
     )
+    # 模式 B (中小型飆股)：爆量 3.0 倍以上 且 當日成交量 < 3,000 張 且 成交金額 >= 1.5 億元 且 漲幅>=3.5% 且 輕鬆線揚升
     mode_b = (
         cond_vol_surge_b
         and (v0 < 3000 * 1000)
@@ -2442,18 +2471,21 @@ def st_qiantang_f2_volume_breakout(
         and cond_easy_trend
     )
 
+    # 綜合判定基礎 F2 是否觸發：需同時滿足 輕鬆線上 + 價格門檻 + 基本張數 + (模式A 或 模式B)
     is_hit = (
         cond1_above_easy
         and cond2_price_ok
         and cond3_base_vol
         and (mode_a or mode_b)
     )
+    # 建立模式標籤名稱供日誌與回傳字典說明使用
     mode_name = (
         "模式A(主流大中型)"
         if mode_a
         else ("模式B(中小型飆股)" if mode_b else "未觸發")
     )
 
+    # 回傳布林觸發結果與該發動日之關鍵數據字典
     return is_hit, {
         "mode": mode_name,
         "delay_days": delay_days,
@@ -2463,31 +2495,46 @@ def st_qiantang_f2_volume_breakout(
         "close": c0,
     }
 
-  # 模式一：T-1 模式 (昨日出訊號 + 今日 Level 2 強勢跳空攻擊)
   # =============================================================
+  # 模式一：T-1 模式 (昨日出發動訊號 + 今日 Level 2 強勢跳空攻擊)
+  # =============================================================
+  # 呼叫內部輔助函式，檢測昨日 (delay_days=1, 即 iloc[-2]) 是否觸發基礎 F2 爆量突破
   hit_t1_base, info_t1 = _check_f2_base_signal(1)
-  if hit_t1_base:
-    # 嚴格索取欄位：high 改為 max，low 改為 min
+  if hit_t1_base:  # 若昨日確實符合基礎 F2 突破條件
+    # 索取當日 (T0) 之開盤價與收盤價
     open_0, close_0 = today["open"], today["close"]
+    # 索取當日 (T0) 之最高價與最低價 (注意：欄位名稱依規範索取 max 與 min)
     max_0, min_0 = today["max"], today["min"]
+    # 索取昨日 (T-1) 之收盤價與最低價
     close_1, min_1 = d1["close"], d1["min"]
 
+    # 計算當日開盤價相對昨日收盤價之跳空漲幅百分比
     gap_pct = (open_0 - close_1) / close_1 * 100.0
-    cond_gap = gap_pct >= 1.0  # 1. Level 2 開盤跳空 >= 1.0%
-    cond_red_k = close_0 >= open_0  # 2. 當天收實體紅 K
-    cond_gain = close_0 > close_1  # 3. 實質續漲
+    # 判斷條 1：Level 2 強勢跳空門檻 — 開盤跳空幅度必須 >= 1.0%
+    cond_gap = gap_pct >= 1.0
+    # 判斷條件 2：當天必須收實體紅 K (當日收盤價 >= 當日開盤價)
+    cond_red_k = close_0 >= open_0
+    # 判斷條件 3：當天必須實質續漲 (當日收盤價高於昨日收盤價 close_0 > close_1)
+    cond_gain = close_0 > close_1
+    # 計算當日 K 棒之總振幅高低差 range_0
     range_0 = max_0 - min_0
+    # 計算當日上影線佔總振幅之比例 (若無振幅則計算為 0.0)
     upper_shadow_ratio = (max_0 - close_0) / range_0 if range_0 > 0 else 0.0
-    cond_shadow = upper_shadow_ratio <= 0.25  # 4. 上影線抑制 <= 25%
-    cond_low_def = min_0 >= min_1  # 5. 低點防守不破昨日最低價
+    # 判斷條件 4：上影線抑制比例必須 <= 25.0%，代表高價未遇強烈拋壓
+    cond_shadow = upper_shadow_ratio <= 0.25
+    # 判斷條件 5：當日最低價必須不跌破昨日最低價 (min_0 >= min_1)，展現防守韌性
+    cond_low_def = min_0 >= min_1
 
+    # 若上述 5 大 T-1 Level 2 攻擊強勢條件全數滿足
     if cond_gap and cond_red_k and cond_gain and cond_shadow and cond_low_def:
+      # 取得當日成交量
       vol_0 = today["Trading_Volume"]
+      # 計算當日成交金額 (億元)
       turnover_0 = close_0 * vol_0 / 100_000_000
 
-      if verbose:
-        stock_id = today["stock_id"]
-        date_str = str(today["date"])
+      if verbose:  # 若開啟詳細對話偵錯日誌，則格式化列印 T-1 觸發資訊
+        stock_id = today["stock_id"]  # 取得股票代號
+        date_str = str(today["date"])  # 取得交易日期字串
         print("\n" + "=" * 55)
         print(
             f"🔔 [{func_name}] 股票: {stock_id} | 日期: {date_str} | 觸發模式:"
@@ -2511,6 +2558,7 @@ def st_qiantang_f2_volume_breakout(
         print("🎯 最終觸發結果: 🔥 [觸發 T-1 強勢攻擊]")
         print("=" * 55 + "\n")
 
+      # 回傳觸發成功 True 以及封裝完整的交易資訊字典
       return True, {
           "選股策略": func_name,
           "delay_days": info_t1["delay_days"],
@@ -2526,41 +2574,52 @@ def st_qiantang_f2_volume_breakout(
           ),
       }
 
+  # =============================================================
   # 模式二：T-2 模式 (前日爆量高純度紅 K + 兩日洗盤守住 + 今日轉強)
   # =============================================================
+  # 呼叫內部輔助函式，檢測前日 (delay_days=2, 即 iloc[-3]) 是否觸發基礎 F2 爆量突破
   hit_t2_base, info_t2 = _check_f2_base_signal(2)
-  if hit_t2_base:
-    # 嚴格索取欄位：high 改為 max，low 改為 min
+  if hit_t2_base:  # 若前日確實符合基礎 F2 突破條件
+    # 索取前二日 (T-2) 之開盤價、收盤價、最高價與最低價
     open_2, close_2 = d2["open"], d2["close"]
     max_2, min_2 = d2["max"], d2["min"]
+    # 索取前一日 (T-1) 之最低價
     min_1 = d1["min"]
+    # 索取當日 (T0) 之開盤價、收盤價與最低價
     open_0, close_0, min_0 = today["open"], today["close"], today["min"]
 
+    # 計算 T-2 發動日 K 棒之總振幅
     range_2 = max_2 - min_2
+    # 計算 T-2 發動日實體 K 棒漲幅百分比
     body_pct_2 = (close_2 - open_2) / open_2 * 100.0 if open_2 > 0 else 0.0
+    # 計算 T-2 發動日買盤純度 (實體長度 / 總振幅)
     body_ratio_2 = (close_2 - open_2) / range_2 if range_2 > 0 else 0.0
+    # 計算 T-2 發動日上影線佔總振幅之比例
     upper_shadow_2 = (max_2 - close_2) / range_2 if range_2 > 0 else 0.0
 
-    # 1. T-2 紅 K 實體品質門檻
+    # 條件 1：T-2 發動日品質門檻 — 實體漲幅 >= 2.5% 且 買盤純度 >= 60% 且 上影線 <= 20%
     cond_t2_quality = (
         (body_pct_2 >= 2.5)
         and (body_ratio_2 >= 0.60)
         and (upper_shadow_2 <= 0.20)
     )
 
-    # 2. 洗盤防守：T-1 與 T 日最低價均不跌破 T-2 發動日最低價
+    # 條件 2：洗盤防守門檻 — 昨日 (T-1) 與今日 (T0) 的最低價均不跌破 T-2 發動日的最低價 (min_1 >= min_2 且 min_0 >= min_2)
     cond_low_def = (min_1 >= min_2) and (min_0 >= min_2)
 
-    # 3. 今日轉強：今日收實體紅 K 且收盤價守住 T-2 發動日實體下緣 (開盤價)
+    # 條件 3：今日轉強門檻 — 今日收實體紅 K (close_0 >= open_0) 且 收盤價守住 T-2 發動日開盤價 (close_0 >= open_2)
     cond_today_revive = (close_0 >= open_0) and (close_0 >= open_2)
 
+    # 若上述 3 大 T-2 洗盤確認條件全數滿足
     if cond_t2_quality and cond_low_def and cond_today_revive:
+      # 取得當日成交量
       vol_0 = today["Trading_Volume"]
+      # 計算當日成交金額 (億元)
       turnover_0 = close_0 * vol_0 / 100_000_000
 
-      if verbose:
-        stock_id = today["stock_id"]
-        date_str = str(today["date"])
+      if verbose:  # 若開啟詳細對話偵錯日誌，則格式化列印 T-2 觸發資訊
+        stock_id = today["stock_id"]  # 取得股票代號
+        date_str = str(today["date"])  # 取得交易日期字串
         print("\n" + "=" * 55)
         print(
             f"🔔 [{func_name}] 股票: {stock_id} | 日期: {date_str} | 觸發模式:"
@@ -2585,6 +2644,7 @@ def st_qiantang_f2_volume_breakout(
         print("🎯 最終觸發結果: 🔥 [觸發 T-2 洗盤確認]")
         print("=" * 55 + "\n")
 
+      # 回傳觸發成功 True 以及封裝完整的交易資訊字典
       return True, {
           "選股策略": func_name,
           "delay_days": info_t2["delay_days"],
@@ -2601,15 +2661,17 @@ def st_qiantang_f2_volume_breakout(
           ),
       }
 
-  if verbose:
-    stock_id = today["stock_id"]
-    date_str = str(today["date"])
+  # 若 T-1 與 T-2 兩大通道均未觸發
+  if verbose:  # 若開啟詳細偵錯日誌，列印未觸發之說明
+    stock_id = today["stock_id"]  # 取得股票代號
+    date_str = str(today["date"])  # 取得交易日期字串
     print("\n" + "=" * 55)
     print(f"🔔 [{func_name}] 股票: {stock_id} | 日期: {date_str}")
     print("-" * 55)
     print("⚪ [未觸發] 不符合 T-1 Level 2 攻擊門檻 或 T-2 洗盤確認條件")
     print("=" * 55 + "\n")
 
+  # 最終回傳未觸發 (False, {})
   return False, {}
 
 def st_qiantang_f2_volume_breakout_20260930_3(
