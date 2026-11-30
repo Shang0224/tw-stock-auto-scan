@@ -1697,7 +1697,7 @@ def st_qiantang_f2_volume_breakout_20261130(
         stock_id_str = str(
             today_row["stock_id"]
         )
-        date_str = str(today_row["date"]
+        date_str = str(today_row["date"])
                        
         print("\n" + "=" * 70)
         print(f"🔔 [{func_name}] 股票: {stock_id_str} | 日期: {date_str}")
