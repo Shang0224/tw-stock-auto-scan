@@ -468,6 +468,14 @@ def scan_qiantang_strategy_day(
                   f"{prefix}融資當日增減(張)": safe_lots_from_shares(row_t0.get('margin_diff_shares')),
                   f"{prefix}融券餘額(張)": safe_lots_from_lots(row_t0.get("ShortSaleTodayBalance")),
                   f"{prefix}融券當日增減(張)": safe_lots_from_lots(row_t0.get("short_diff_shares")),                  
+                  
+                  # --- 🌟 新增：進階波動度、通道與當日微觀指標 (從 row_t0 提取) ---
+                  f"{prefix}14日ATR波幅": round(float(row_t0.get("atr14", 0)), 2),
+                  f"{prefix}14日ATR波動率(%)": round(float(row_t0.get("atr14_pct", 0)), 2),
+                  f"{prefix}布林通道擠壓度(%)": round(float(row_t0.get("bb_bandwidth", 0)), 2),
+                  f"{prefix}爆量Z分數": round(float(row_t0.get("vol_zscore", 0)), 2),
+                  f"{prefix}VWAP價格": round(float(row_t0.get("vwap", 0)), 2),
+                  f"{prefix}VWAP乖離率(%)": round(float(row_t0.get("vwap_bias", 0)), 2),
               }
 
               hit_record.update(t0_features)
