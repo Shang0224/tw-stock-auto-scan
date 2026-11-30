@@ -354,6 +354,47 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
 
   # 3. T-1~T-3 甩轎期最大成交量  
   df['vol_shakeout_max'] = df['Trading_Volume'].shift(1).rolling(3, min_periods=1).max()
+
+  # -----------------------------------------------------------------------------
+  # 1. ATR 14日平均真實波幅 (全向量化，瞬間完成)
+  # -----------------------------------------------------------------------------
+  high_low = df['max'] - df['min']
+  high_close_prev = (df['max'] - df['close'].shift(1)).abs()
+  low_close_prev = (df['min'] - df['close'].shift(1)).abs()
+  tr = np.maximum(high_low, np.maximum(high_close_prev, low_close_prev))
+  df['atr14'] = tr.ewm(span=14, adjust=False).mean()
+  df['atr14_pct'] = (df['atr14'] / df['close']) * 100.0  # ATR 波動度 %
+
+  # -----------------------------------------------------------------------------
+  # 2. 布林通道擠壓度 (Bollinger Bandwidth %，全向量化)
+  # -----------------------------------------------------------------------------
+  ma20 = df['close'].rolling(20).mean()
+  std20 = df['close'].rolling(20).std()
+  df['bb_upper'] = ma20 + 2 * std20
+  df['bb_lower'] = ma20 - 2 * std20
+  df['bb_bandwidth'] = (
+      (df['bb_upper'] - df['bb_lower']) / ma20
+  ) * 100.0  # 通道擠壓度
+
+  # -----------------------------------------------------------------------------
+  # 3. 爆量 Z 分數 (Volume Z-Score，全向量化)
+  # -----------------------------------------------------------------------------
+  vol_mean20 = df['Trading_Volume'].rolling(20).mean()
+  vol_std20 = df['Trading_Volume'].rolling(20).std()
+  df['vol_zscore'] = (
+      df['Trading_Volume'] - vol_mean20
+  ) / vol_std20.replace(0, np.nan)
+
+  # -----------------------------------------------------------------------------
+  # 4. 當日 VWAP (成交量加權平均價，全向量化)
+  # -----------------------------------------------------------------------------
+  typical_price = (df['close'] + df['max'] + df['min']) / 3.0
+  df['vwap'] = (
+      typical_price * df['Trading_Volume']
+  ).cumsum() / df['Trading_Volume'].cumsum()
+  df['vwap_bias'] = (
+      (df['close'] - df['vwap']) / df['vwap']
+  ) * 100.0  # VWAP 乖離率 %
     
   return df
 
