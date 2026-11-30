@@ -1648,8 +1648,8 @@ def st_qiantang_f2_volume_breakout_20261130(
         open_0 = float(today_row["open"])
         close_0 = float(today_row["close"])
         close_1 = float(d1_row["close"])
-        min_0 = float(today_row["low"])
-        min_1 = float(d1_row["low"])
+        min_0 = float(today_row["min"])
+        min_1 = float(d1_row["min"])
         upper_shadow_0 = float(today_row["upper_shadow_ratio"])
 
         cond_t1_gap = (open_0 >= close_1 * 0.998) and (close_0 >= close_1 * 1.01)
@@ -1670,9 +1670,9 @@ def st_qiantang_f2_volume_breakout_20261130(
             upper_shadow_2 <= 25.0
         )
 
-        min_0 = float(today_row["low"])
-        min_1 = float(d1_row["low"])
-        min_2 = float(d2_row["low"])
+        min_0 = float(today_row["min"])
+        min_1 = float(d1_row["min"])
+        min_2 = float(d2_row["min"])
         close_0 = float(today_row["close"])
         open_0 = float(today_row["open"])
         open_2 = float(d2_row["open"])
