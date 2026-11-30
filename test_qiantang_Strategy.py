@@ -36,6 +36,7 @@ from strategy.qiantang_strategies import (
     st_qiantang_f2_volume_breakout_20260930,
     st_qiantang_f2_volume_breakout_1127,
     st_qiantang_f2_volume_breakout_1128, #從st_qiantang_f2_volume_breakout重新優化
+    st_qiantang_f2_volume_breakout_20261130, #依照Gemini的實戰判斷決策樹總結開發的新策略
 
     st_qiantang_f3_after_shakeout,  # 洗盤後
 
@@ -127,6 +128,7 @@ TEST_QIANTANG_STRATEGY = [
     st_qiantang_f2_volume_breakout, # F2: 出量上輕
     st_qiantang_f2_volume_breakout_1127, #優化T-2, 刪除CAT 3股, 失敗
     st_qiantang_f2_volume_breakout_1128, #從st_qiantang_f2_volume_breakout重新優化T-2, 刪除CAT 3股
+    st_qiantang_f2_volume_breakout_20261130, #依照Gemini的實戰判斷決策樹總結開發的新策略
     
     #st_qiantang_f2_volume_breakout_20260930_3,
     #st_qiantang_f2_volume_breakout_20260930_2,
@@ -218,8 +220,8 @@ STOCK_MODE = "csv"
 #STOCK_INPUT = os.getenv("STOCK_FILES", "data/MID100.csv")
 #STOCK_INPUT = "data/TestData/qiantang_mid100_hot.csv"
 #STOCK_INPUT = "data/ICDesignList.csv,data/MID100.csv,data/TW50.csv"
-STOCK_INPUT = "data/TW50.csv"
-#STOCK_INPUT = "data/MID100.csv"
+#STOCK_INPUT = "data/TW50.csv"
+STOCK_INPUT = "data/MID100.csv"
 #STOCK_INPUT = "data/ICDesignList.csv"
 
 
