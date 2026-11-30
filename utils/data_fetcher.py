@@ -330,6 +330,8 @@ def fetch_finmind_chips(
                     "date",
                     "MarginPurchaseTodayBalance",
                     "ShortSaleTodayBalance",
+                    "MarginPurchaseLimit",  # 👈 新增融資限額
+                    "ShortSaleLimit",  # 👈 新增融券限額
                 ]].copy()
                 df_margin_sub["stock_id"] = sid
                 margin_records.append(df_margin_sub)
@@ -356,6 +358,8 @@ def fetch_finmind_chips(
         "major_net",
         "MarginPurchaseTodayBalance",
         "ShortSaleTodayBalance",
+        "MarginPurchaseLimit",  # 👈 新增
+        "ShortSaleLimit",  # 👈 新增
         "broker_diff",  # 分點預留欄位
     ]
 
