@@ -406,10 +406,9 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   )
 
   # 3. 除錯印出 (此時 100% 安全，絕對不會再爆 KeyError)
-  print(f"df['margin_usage_pct']:\n{df['margin_usage_pct']}\n")
-  print(
-      f"df['margin_short_ratio']:\n{df['margin_short_ratio']}\n"
-  )
+  #print(f"df['margin_usage_pct']:\n{df['margin_usage_pct']}\n")
+  #print(f"df['margin_short_ratio']:\n{df['margin_short_ratio']}\n")
+  
 
   # 🌟 新增：全量計算 MACD (12, 26, 9) 指標
   exp1 = df['close'].ewm(span=12, adjust=False).mean()
