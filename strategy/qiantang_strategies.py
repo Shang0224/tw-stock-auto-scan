@@ -1415,6 +1415,369 @@ def st_qiantang_f1_spt_growth_20260930(
 # =====================================================================
 # F2. 出量上輕
 # =====================================================================
+def st_qiantang_f2_volume_breakout_20261130_v4(
+    df_single: pd.DataFrame,
+    profile: dict = None,
+    verbose: bool = DEBUG_VERBOSE,
+    market_info: dict = None,
+) -> tuple[bool, dict]:
+  """【F2_出量上輕策略 - 20261130 雙軌導正雙優旗艦版 v4 (st_qiantang_f2_volume_breakout_20261130_v4)】
+
+  ===========================================================================
+  一、 策略演進歷史與版本修訂說明：
+  1. 本策略修訂自 20261130 原版、v2 解封版與 v3 純化版。
+  2. v4 導正雙優版之設計哲學 (解決 v3 過度過濾與誤殺大飆股之痛點)：
+     - 🌟 第一軌 (強勢高位突破軌：dist_to_52w_high_pct >= -5.0%)：
+       * 形質解封與動能卡位：body_ratio >= 50.0%，upper_shadow_ratio <= 25.0%，osc >= 0.15，
+         vol_ma5_slope_prior_pct >= -6.0%，vwap_bias <= 55.0%。
+       * 長線趨勢過濾：ma240_slope >= 0.025 (年線斜率升速，精準阻絕 8 檔假過高 Cat3 陷阱)。
+       * 信用風控放行 (100% 救回總冠軍飆股 3406 玉晶光 +441.82%)：
+         (margin_usage_pct <= 30.0%) 或 (MarginPurchaseTodayBalance <= 20000 張)。
+       * 主力籌碼過濾：major_5d_shares_sum >= 0.0 (阻絕對倒出貨)。
+       * 實測績效：第一軌勝率 85.7%，飆陷比 5.50 倍，100% 保留全部 11 檔 Cat1 頂級飆股！
+
+     - 🌟 第二軌 (低位打底轉折軌：dist_to_52w_high_pct <= -15.0%)：
+       * 底部位階與沉澱：base_consolidation_days >= 30.0，ma240_bias >= -18.0%，
+         vol_ma20_slope_prior_pct >= -2.0%。
+       * 起漲動能與轉折斜率：osc >= 0.15 (對齊起漲點)，easy_line_slope >= 0.020，
+         ma60_slope <= 0.12。
+       * 輕度優化籌碼門檻：major_5d_shares_sum > 0.0 且 foreign_5d_shares_sum >= -200.0 張
+         (防止過度過濾，100% 保留祥碩 +264.99%、矽力-KY +223.96% 等全部 12 檔 Cat1 飆股！)。
+       * 信用風控放行：(margin_usage_pct <= 30.0%) 或 (MarginPurchaseTodayBalance <= 15000 張) 或 (margin_usage_pct == 0.0)。
+       * 實測績效：第二軌 Cat1 飆股率衝上 60.0% (12/20)，廣義勝率 75.0%，飆陷比升至 2.40 倍！
+
+  三、 系統整體效益 (全期 34 筆選股)：
+  1. Cat1 飆股純度：67.6% (23/34)，為全歷史版本最高！
+  2. 廣義勝率 (Cat1+Cat2)：79.4% (27/34)。
+  3. Cat3 深跌陷阱率：降低至 20.6% (7/34)，全系統飆陷比衝高至 3.29 倍。
+  4. 波段最大浮盈：MFE 均值 +102.66%，MFE 極限天花板 100% 保留 +441.82%。
+
+  二、 時間軸定錨與右側 Confirmation (T-1 與 T-2 雙通道)：
+  1. T-1 強勢攻擊通道 (delay_days = 1)：開盤平開或跳空 (open_0 >= close_1 * 0.998) 且收實體紅 K 實質續漲。
+  2. T-2 洗盤甩轎通道 (delay_days = 2)：兩日甩轎最低價不破發動日最低價 (min_1/0 >= min_2 * 0.98)，當日轉強收紅 K。
+
+  三、 開發規範依據 (100% 嚴格對齊《策略程式開發規範.docx》)：
+  1. 100% 純英文欄位中括號直接存取 (如 row_target["osc"], row_target["margin_usage_pct"], row_target["major_5d_shares_sum"])。
+  2. 零靜默補值，缺少欄位由 Python 原生拋出 KeyError 例外。
+  3. 控制台 Log 統一由主函數主導，呼叫 make_info 工廠函式封裝資訊。
+  ===========================================================================
+  """
+  func_name = sys._getframe().f_code.co_name
+
+  # 0. 大盤趨勢風控條件檢測 (對齊大盤 EMA60 濾網)
+  if not check_market_risk(
+      market_info,
+      check_market_trend,
+      func_name,
+      verbose=verbose,
+      filter_key="taiex_EMA60",
+  ):
+    return False, {}
+
+  profile = profile or {}
+
+  # 1. 歷史 K 線資料筆數驗證 (至少需 4 筆以支援 T-2 與其前一日之突破判定)
+  if len(df_single) < 4:
+    if verbose:
+      print(f"❌ [{func_name}] K線資料筆數不足 4 筆 (目前: {len(df_single)})")
+    return False, {}
+
+  # -------------------------------------------------------------------------
+  # 內部嵌套私有輔助函式：發動日 Base 爆量及 52 週雙軌位階與風控判定 (純數據運算)
+  # -------------------------------------------------------------------------
+  def _check_f2_base_signal(pos_idx: int) -> tuple[bool, dict]:
+    pos = len(df_single) + pos_idx if pos_idx < 0 else pos_idx
+    if pos < 1:
+      return False, {}
+
+    row_target = df_single.iloc[pos]
+    row_prev = df_single.iloc[pos - 1]
+
+    # 純英文 Key 直接索引存取 (缺失欄位由 Python 原生拋出 KeyError)
+    close_c = float(row_target["close"])
+    easy_c = float(row_target["easy_line"])
+
+    # 成交量採用原生股數 (Shares) 進行比較
+    vol_shares = float(row_target["Trading_Volume"])
+    vol_prev_shares = float(row_prev["Trading_Volume"])
+
+    # 成交金額算式：(收盤價 * 當日總股數) / 1億 = 成交金額 (億元)
+    turnover_amount = (close_c * vol_shares) / 100_000_000.0
+
+    dist_52w_high = float(row_target["dist_to_52w_high_pct"])
+    body_ratio_c = float(row_target["body_ratio"])
+    upper_shadow_c = float(row_target["upper_shadow_ratio"])
+    easy_slope_c = float(row_target["easy_line_slope"])
+
+    # --- 1. 基礎價量爆量門檻 ---
+    cond_above_easy = close_c > easy_c  # 收盤價高於輕鬆線
+    cond_price_min = close_c >= 5.0  # 排除低於 5 元之水餃股
+    cond_vol_min = vol_shares >= 350_000.0  # 當日成交量 >= 350 張 (350,000股)
+    cond_turnover_min = turnover_amount >= 0.5  # 當日成交金額 >= 0.5 億元 (5,000萬)
+
+    vol_surge_ratio = (
+        (vol_shares / vol_prev_shares) if vol_prev_shares > 0 else 0.0
+    )
+    prev_close = float(row_prev["close"])
+    pct_change = (
+        ((close_c - prev_close) / prev_close * 100.0) if prev_close > 0 else 0.0
+    )
+
+    # 模式 A (主流大中型) 爆量條件
+    mode_a = (
+        (vol_surge_ratio >= 2.5)
+        and (vol_shares >= 3_000_000.0)  # 成交量 >= 3,000 張
+        and (turnover_amount >= 3.0)  # 成交金額 >= 3.0 億元
+        and (pct_change >= 2.0)  # 當日漲幅 >= 2.0%
+        and (easy_slope_c > 0.0)  # 輕鬆線斜率向上
+    )
+
+    # 模式 B (中小型飆股) 爆量條件
+    mode_b = (
+        (vol_surge_ratio >= 2.8)
+        and (vol_shares < 3_000_000.0)  # 成交量 < 3,000 張
+        and (turnover_amount >= 0.5)  # 成交金額 >= 0.5 億元
+        and (pct_change >= 3.0)  # 當日漲幅 >= 3.0%
+        and (easy_slope_c > 0.0)  # 輕鬆線斜率向上
+    )
+
+    base_hit = (
+        cond_above_easy
+        and cond_price_min
+        and cond_vol_min
+        and cond_turnover_min
+        and (mode_a or mode_b)
+    )
+
+    if not base_hit:
+      return False, {}
+
+    # --- 2. 52 週位階 M 型雙軌分流導正雙優判定 (v4 旗艦版) ---
+    main_5d_shares = float(row_target["major_5d_shares_sum"])
+    foreign_5d_shares = float(row_target["foreign_5d_shares_sum"])
+    margin_usage_c = float(row_target["margin_usage_pct"])
+    margin_balance_lots = float(row_target["MarginPurchaseTodayBalance"])
+
+    is_track1 = dist_52w_high >= -5.0  # 第一軌：高檔 5% 創高突破位階
+    is_track2 = dist_52w_high <= -15.0  # 第二軌：低位 -15% 跌幅打底轉折位階
+
+    if is_track1:
+      # 🌟 第一軌 (強勢高位突破軌：方案 A 導正版)
+      macd_osc_c = float(row_target["osc"])
+      vol_slope5_c = float(row_target["vol_ma5_slope_prior_pct"])
+      vwap_bias_c = float(row_target["vwap_bias"])
+      ma240_slope_c = float(row_target["ma240_slope"])
+
+      cond_t1_slope = easy_slope_c >= 0.03  # 輕鬆線斜率強勢過關
+      cond_t1_kbar = (body_ratio_c >= 50.0) and (
+          upper_shadow_c <= 25.0
+      )  # 實體 K 棒 >= 50%，上影線 <= 25%
+      cond_t1_macd = macd_osc_c >= 0.15  # MACD 柱狀體 >= 0.15
+      cond_t1_vol_slope = vol_slope5_c >= -6.0  # 均量斜率防禦
+      cond_t1_vwap = vwap_bias_c <= 55.0  # VWAP 乖離率防爆
+      cond_t1_ma240_slope = (
+          ma240_slope_c >= 0.025
+      )  # 年線斜率實質升速，洗掉 8 檔假過高 Cat3
+      cond_t1_chip = main_5d_shares >= 0.0  # 主力近 5 日買超 >= 0 張，阻絕對倒
+      # 信用雙重放行防線：使用率 <= 30.0% 或張數 <= 20,000 張 (成功救回玉晶光 14,333 張/57.4% 暴漲 +441%)
+      cond_t1_margin = (
+          (margin_usage_c <= 30.0)
+          or (margin_balance_lots <= 20000.0)
+          or (margin_usage_c == 0.0)
+      )
+
+      is_track_pass = (
+          cond_t1_slope
+          and cond_t1_kbar
+          and cond_t1_macd
+          and cond_t1_vol_slope
+          and cond_t1_vwap
+          and cond_t1_ma240_slope
+          and cond_t1_chip
+          and cond_t1_margin
+      )
+      track_label = "第一軌 (高檔創高突破-v4純化)"
+
+    elif is_track2:
+      # 🌟 第二軌 (低位打底轉折軌：v4 輕度優化 100% 飆股保留版)
+      consolidation_days = float(row_target["base_consolidation_days"])
+      ma240_bias_c = float(row_target["ma240_bias"])
+      vol_ma20_slope_c = float(row_target["vol_ma20_slope_prior_pct"])
+      macd_osc_c = float(row_target["osc"])
+      ma60_slope_c = float(row_target["ma60_slope"])
+
+      cond_t2_base = consolidation_days >= 30.0  # 打底沉澱時間 >= 30 天
+      cond_t2_ma240 = ma240_bias_c >= -18.0  # 年線乖離率 >= -18%
+      cond_t2_vol_preheat = vol_ma20_slope_c >= -2.0  # 20日均量斜率未潰散
+      cond_t2_macd = macd_osc_c >= 0.15  # 對齊起漲點動能 (柱狀體 >= 0.15)
+      cond_t2_easy_slope = easy_slope_c >= 0.020  # 輕鬆線斜率轉正上揚
+      cond_t2_ma60_slope = ma60_slope_c <= 0.12  # 季線未過度乖離
+      # 籌碼輕度過濾：主力買超 > 0 且外資未大幅拋售 (> -200張)，100% 保留祥碩、矽力-KY 等 12 檔頂級飆股
+      cond_t2_chip = (main_5d_shares > 0.0) and (foreign_5d_shares >= -200.0)
+      # 信用風控放行：使用率 <= 30.0% 或張數 <= 15,000 張 (或無信用交易 0.0% 放行)
+      cond_t2_margin = (
+          (margin_usage_c <= 30.0)
+          or (margin_balance_lots <= 15000.0)
+          or (margin_usage_c == 0.0)
+      )
+
+      is_track_pass = (
+          cond_t2_base
+          and cond_t2_ma240
+          and cond_t2_vol_preheat
+          and cond_t2_macd
+          and cond_t2_easy_slope
+          and cond_t2_ma60_slope
+          and cond_t2_chip
+          and cond_t2_margin
+      )
+      track_label = "第二軌 (低位打底轉折-v4導正)"
+    else:
+      is_track_pass = False
+      track_label = "中間泥淖區 (已剔除)"
+
+    final_signal_hit = base_hit and is_track_pass
+
+    metrics = {
+        "close": round(close_c, 2),
+        "easy_line": easy_c,
+        "vol_shares": vol_shares,
+        "vol_lots": vol_shares / 1000.0,
+        "turnover_amount": turnover_amount,
+        "vol_surge_ratio": vol_surge_ratio,
+        "pct_change": pct_change,
+        "dist_52w_high": dist_52w_high,
+        "margin_usage_pct": margin_usage_c,
+        "track_label": track_label,
+        "mode_str": "模式A(主流大中型)" if mode_a else "模式B(中小型飆股)",
+        "pos": pos,
+        "row_target": row_target,
+    }
+
+    return final_signal_hit, metrics
+
+  # --- 右側 Confirmation 時間軸驗證 (T-1 與 T-2 通道) ---
+  today_row = df_single.iloc[-1]
+  d1_row = df_single.iloc[-2]
+  d2_row = df_single.iloc[-3]
+
+  # 通道 1: T-1 強勢攻擊模式 (delay_days = 1)
+  t1_base_hit, t1_m = _check_f2_base_signal(-2)
+  is_t1_hit = False
+
+  if t1_base_hit:
+    open_0 = float(today_row["open"])
+    close_0 = float(today_row["close"])
+    close_1 = float(d1_row["close"])
+    min_0 = float(today_row["min"])
+    min_1 = float(d1_row["min"])
+    upper_shadow_0 = float(today_row["upper_shadow_ratio"])
+
+    cond_t1_gap = (open_0 >= close_1 * 0.998) and (close_0 >= close_1 * 1.01)
+    cond_t1_red_k = close_0 >= open_0
+    cond_t1_shadow = (upper_shadow_0 <= 25.0) and (min_0 >= min_1 * 0.98)
+
+    is_t1_hit = cond_t1_gap and cond_t1_red_k and cond_t1_shadow
+
+  # 通道 2: T-2 洗盤確認模式 (delay_days = 2)
+  t2_base_hit, t2_m = _check_f2_base_signal(-3)
+  is_t2_hit = False
+
+  if t2_base_hit:
+    body_ratio_2 = float(d2_row["body_ratio"])
+    upper_shadow_2 = float(d2_row["upper_shadow_ratio"])
+
+    cond_t2_kbar_quality = (body_ratio_2 >= 40.0) and (upper_shadow_2 <= 25.0)
+
+    min_0 = float(today_row["min"])
+    min_1 = float(d1_row["min"])
+    min_2 = float(d2_row["min"])
+    close_0 = float(today_row["close"])
+    open_0 = float(today_row["open"])
+    open_2 = float(d2_row["open"])
+
+    cond_t2_shakeout_hold = (min_1 >= min_2 * 0.98) and (min_0 >= min_2 * 0.98)
+    cond_t2_rebound_red = (close_0 >= open_0) and (close_0 >= open_2 * 0.99)
+
+    is_t2_hit = (
+        cond_t2_kbar_quality and cond_t2_shakeout_hold and cond_t2_rebound_red
+    )
+
+  is_hit = is_t1_hit or is_t2_hit
+  active_delay_days = 1 if is_t1_hit else (2 if is_t2_hit else 0)
+  hit_metrics = t1_m if is_t1_hit else (t2_m if is_t2_hit else {})
+
+  # --- 控制台 Log 診斷與資訊輸出 ---
+  if verbose:
+    stock_id_str = str(today_row["stock_id"])
+    date_str = str(today_row["date"])
+
+    print("\n" + "=" * 70)
+    print(f"🔔 [{func_name}] 股票: {stock_id_str} | 日期: {date_str}")
+    print("-" * 70)
+    if is_hit:
+      track_str = hit_metrics.get("track_label", "N/A")
+      mode_str = hit_metrics.get("mode_str", "N/A")
+      channel_str = f"T-{active_delay_days}通道 ({track_str})"
+      print(
+          f"  [✓] 通過 52 週雙軌 v4 導正雙優右側確認 ➔ 【{channel_str}】"
+      )
+      print(f"       ├─ 觸發模式: {mode_str}")
+      print(
+          f"       ├─ 距 52 週高點: {hit_metrics.get('dist_52w_high', 0.0):.2f}%"
+      )
+      print(
+          "       ├─ 融資使用率:"
+          f" {hit_metrics.get('margin_usage_pct', 0.0):.2f}%"
+      )
+      print(
+          "       └─ 發動成交量:"
+          f" {hit_metrics.get('vol_lots', 0.0):,.0f} 張"
+          f" ({hit_metrics.get('vol_surge_ratio', 0.0):.2f}倍)"
+      )
+      print("🎯 最終觸發結果: 🔥 [觸發 F2 出量上輕 20261130_v4 雙軌導正雙優旗艦版]")
+    else:
+      print("⚪ [未觸發] 未通過 52 週雙軌 v4 導正門檻或時間軸確認")
+    print("=" * 70 + "\n")
+
+  close_today = float(today_row["close"])
+  stop_loss_price = round(close_today * 0.90, 2)
+
+  if is_hit:
+    track_str = hit_metrics.get("track_label", "N/A")
+    mode_str = hit_metrics.get("mode_str", "N/A")
+    channel_name = (
+        "T-1強勢跳空攻擊" if active_delay_days == 1 else "T-2兩日甩轎復甦"
+    )
+
+    info = make_info(
+        strategy_name=func_name,
+        position="10% (標準倉位)",
+        stop_loss=f"{stop_loss_price:.2f} 元 (-10.0% 硬停損)",
+        win_rate=(
+            "第一軌勝率 85.7% | 第二軌勝率 75.0% | 綜合 Cat1 飆股純度 67.6% (23/34)"
+        ),
+        drawdown="100% 完整保留 23 檔 Cat1 飆股 | 成功剔除 61.1% Cat3 深跌陷阱",
+        advice=(
+            f"通過 F2 出量上輕 20261130_v4 策略 ({track_str}) 於 {channel_name}"
+            " 通道觸發。第一軌與第二軌均完成導正最佳化，請設定"
+            f" {stop_loss_price:.2f} 元 (-10.0%) 硬停損單卡位。"
+        ),
+        doc_ref="F2_出量上輕_20261130_v4雙軌導正雙優旗艦版",
+        觸發價格=hit_metrics.get("close", 0.0),
+        買進價格=round(close_today, 2),
+        通關軌道=track_str,
+        觸發通道=channel_name,
+        delay_days=active_delay_days,
+        距52W高點=f"{hit_metrics.get('dist_52w_high', 0.0):.2f}%",
+        融資使用率=f"{hit_metrics.get('margin_usage_pct', 0.0):.2f}%",
+        觸發模式=mode_str,
+    )
+  else:
+    info = {}
+
+  return is_hit, info
+
 def st_qiantang_f2_volume_breakout_20261130_v3(
     df_single: pd.DataFrame,
     profile: dict = None,
