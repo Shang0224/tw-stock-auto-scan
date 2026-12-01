@@ -250,6 +250,32 @@ def safe_lots_from_lots(val) -> int:
     return 0
   return int(round(float(val)))
 
+def safe_round(val, decimals=2):
+  """安全四捨五入輔助函式
+
+  :param val: 欲處理的數值 (可為 int, float, str, None, np.nan, pd.NA)
+  :param decimals: 欲保留的小數位數 (預設 2 位)
+  :return: 成功轉型則傳回 round 後的 float，缺失值或轉型失敗則安全傳回 np.nan
+  """
+  # 1. 攔截 Pandas/NumPy 的缺失值 (NaN, pd.NA) 與 Python 的 None
+  if pd.isna(val) or val is None:
+    return np.nan
+
+  try:
+    # 2. 嘗試轉型為浮點數
+    val_float = float(val)
+
+    # 3. 檢查轉型後是否為 inf (無窮大) 或 nan
+    if math.isnan(val_float) or math.isinf(val_float):
+      return np.nan
+
+    # 4. 安全執行四捨五入
+    return round(val_float, decimals)
+
+  except (ValueError, TypeError):
+    # 5. 若傳入無法轉型的字串 (如 "N/A", "無法計算")，安全返回 np.nan
+    return np.nan
+
 def scan_qiantang_strategy_day(
     day_str: str,
     all_df_slice: pd.DataFrame,
@@ -469,13 +495,13 @@ def scan_qiantang_strategy_day(
                   f"{prefix}融資餘額(張)": safe_lots_from_lots(row_t0["MarginPurchaseTodayBalance"]),
                   f"{prefix}融資當日增減(張)": safe_lots_from_lots(row_t0['margin_diff_shares']),
                   f"{prefix}融資限額(張)": safe_lots_from_lots(row_t0["MarginPurchaseLimit"]),
-                  f"{prefix}融資使用率(%)": round(float(row_t0["margin_usage_pct"]), 2),                  
+                  f"{prefix}融資使用率(%)": safe_round(float(row_t0["margin_usage_pct"]), 2),                  
                   f"{prefix}融券餘額(張)": safe_lots_from_lots(row_t0["ShortSaleTodayBalance"]),
                   f"{prefix}融券當日增減(張)": safe_lots_from_lots(row_t0["short_diff_shares"]),
                   f"{prefix}融券限額(張)": safe_lots_from_lots(row_t0["ShortSaleLimit"]),
-                  f"{prefix}融券使用率(%)": round(float(row_t0["short_usage_pct"]), 2),  
+                  f"{prefix}融券使用率(%)": safe_round(float(row_t0["short_usage_pct"]), 2),  
                   
-                  f"{prefix}券資比(%)": round(float(row_t0["margin_short_ratio"]), 2),        
+                  f"{prefix}券資比(%)": safe_round(float(row_t0["margin_short_ratio"]), 2),        
                   
                   # --- 🌟 新增：進階波動度、通道與當日微觀指標 (從 row_t0 提取) ---
                   f"{prefix}14日ATR波幅": round(float(row_t0["atr14"]), 2),
