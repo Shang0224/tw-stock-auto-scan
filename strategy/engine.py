@@ -312,71 +312,97 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
       df["major_net"].fillna(0.0).rolling(5, min_periods=1).sum()
     )
 
-  # 2. 融資融券 (存量)：先 ffill 避開單日 API 漏抓陷阱，再補 0.0 (單位: 張)  
+  # =========================================================================
+  # 信用交易與自適應衍生指標預處理區塊 (strategy/engine.py)
+  # =========================================================================
 
-  # 1. 基礎防護：確保 4 個原始信用欄位一定存在於 df_single 中 (缺失則補 np.nan)
+  # -------------------------------------------------------------------------
+  # 【階段 1】🛡️ 基礎防護護城河：初始化原始信用欄位
+  # 目的：防止早期歷史資料或未開放信用交易個股（FinMind 未回傳欄位時）引發 KeyError 崩潰
+  # -------------------------------------------------------------------------
   for col in [
-      "MarginPurchaseTodayBalance",
-      "MarginPurchaseLimit",
-      "ShortSaleTodayBalance",
-      "ShortSaleLimit",
+      "MarginPurchaseTodayBalance",  # 融資今日餘額(張)
+      "MarginPurchaseLimit",  # 融資限額(張)
+      "ShortSaleTodayBalance",  # 融券今日餘額(張)
+      "ShortSaleLimit",  # 融券限額(張)
   ]:
+    # 檢查當前股票 DataFrame 是否缺少此欄位
     if col not in df.columns:
+      # 若 API 完全沒回傳該欄位，強制先在 df 建立此 Column 並統一補上 NaN (無資料)
       df[col] = np.nan
 
-
-  # 2. 獨立進行 ffill 與補 0 (此時 100% 安全，絕不引發 KeyError)
+  # -------------------------------------------------------------------------
+  # 【階段 2】數據連續性與平滑處理 (前向填補 ffill + 當日增減計算)
+  # 目的：還原真實持倉存量，避免單日 API 漏抓造成 diff() 算式產生虛假暴增/暴跌
+  # -------------------------------------------------------------------------
+  # 1. 融資餘額：先用前一天餘額補齊單日缺漏 (ffill)，若最開頭完全沒資料才補 0.0
   df["MarginPurchaseTodayBalance"] = (
       df["MarginPurchaseTodayBalance"].ffill().fillna(0.0)
   )
+
+  # 2. 融券餘額：作法同上，確保時間序列平滑連續
   df["ShortSaleTodayBalance"] = (
       df["ShortSaleTodayBalance"].ffill().fillna(0.0)
   )
 
-  # 3. 計算當日增減 (單位: 張，不會產生假的 -5000 張爆砍訊號)
+  # 3. 融資/融券限額：進行前向填補 (ffill)，防止中途交易日限額短暫變成 NaN
+  df["MarginPurchaseLimit"] = df["MarginPurchaseLimit"].ffill()
+  df["ShortSaleLimit"] = df["ShortSaleLimit"].ffill()
+
+  # 4. 計算融資當日增減張數 (今日餘額 - 昨日餘額)
   df["margin_diff_shares"] = (
       df["MarginPurchaseTodayBalance"].diff().fillna(0.0)
   )
+
+  # 5. 計算融券當日增減張數 (今日餘額 - 昨日餘額)
   df["short_diff_shares"] = df["ShortSaleTodayBalance"].diff().fillna(0.0)
 
-  # =========================================================================
-  # 計算自適應融資使用率、融券使用率與券資比 (取代舊程式碼)
-  # =========================================================================
 
-  # 2. 無條件建立 3 大自適應衍生指標 (採用三相邏輯：有資格算%、無資格記 0.0% 放行、缺資料保持 NA)
-  # (1) 動態融資使用率 (%)
+  # -------------------------------------------------------------------------
+  # 【階段 3】全向量化計算 3 大自適應衍生指標 (採用 np.where 三相邏輯)
+  # 邏輯分工：有額度算 % / 無資格記 0.0% (避雷自動放行) / 真正缺資料維護 NaN
+  # -------------------------------------------------------------------------
+
+  # (1) 動態融資使用率 (%) = (融資餘額 / 融資限額) * 100
   df["margin_usage_pct"] = np.where(
       df["MarginPurchaseLimit"] > 0,
-      (
-          df["MarginPurchaseTodayBalance"]
-          / df["MarginPurchaseLimit"]
-      )
-      * 100.0,
+      # 條件 1：有融資限額 (Limit > 0) ➔ 正常算出精準融資使用率百分比
+      (df["MarginPurchaseTodayBalance"] / df["MarginPurchaseLimit"]) * 100.0,
       np.where(
-          df["MarginPurchaseLimit"] == 0, 0.0, np.nan
-      ),  # 無融資資格 = 0.0%
+          df["MarginPurchaseLimit"] == 0,
+          # 條件 2：無融資資格 (Limit == 0) ➔ 標記為 0.0% (讓風控條件 <=30% 放行現股飆股)
+          0.0,
+          # 條件 3：真正資料缺失 (Limit 為 NaN) ➔ 維持 NaN (保持 NA 自然傳遞)
+          np.nan,
+      ),
   )
 
-  # (2) 動態融券使用率 (%)
+  # (2) 動態融券使用率 (%) = (融券餘額 / 融券限額) * 100
   df["short_usage_pct"] = np.where(
       df["ShortSaleLimit"] > 0,
+      # 條件 1：有融券限額 (Limit > 0) ➔ 正常算出精準融券使用率百分比
       (df["ShortSaleTodayBalance"] / df["ShortSaleLimit"]) * 100.0,
       np.where(
-          df["ShortSaleLimit"] == 0, 0.0, np.nan
-      ),  # 無融券資格 = 0.0%
+          df["ShortSaleLimit"] == 0,
+          # 條件 2：無融券資格 (Limit == 0) ➔ 標記為 0.0% (代表零空頭放空壓力)
+          0.0,
+          # 條件 3：真正資料缺失 ➔ 維持 NaN
+          np.nan,
+      ),
   )
 
-  # (3) 券資比 (%)
+  # (3) 券資比 (%) = (融券餘額 / 融資餘額) * 100
   df["margin_short_ratio"] = np.where(
       df["MarginPurchaseTodayBalance"] > 0,
-      (
-          df["ShortSaleTodayBalance"]
-          / df["MarginPurchaseTodayBalance"]
-      )
-      * 100.0,
+      # 條件 1：有融資餘額 (Balance > 0) ➔ 正常算出精準券資比 (%)
+      (df["ShortSaleTodayBalance"] / df["MarginPurchaseTodayBalance"]) * 100.0,
       np.where(
-          df["MarginPurchaseTodayBalance"] == 0, 0.0, np.nan
-      ),  # 無融資餘額 = 0.0%
+          df["MarginPurchaseTodayBalance"] == 0,
+          # 條件 2：無融資餘額/無資格 (Balance == 0) ➔ 標記為 0.0% (非軋空結構)
+          0.0,
+          # 條件 3：真正資料缺失 ➔ 維持 NaN
+          np.nan,
+      ),
   )
 
   # 3. 除錯印出 (此時 100% 安全，絕對不會再爆 KeyError)
