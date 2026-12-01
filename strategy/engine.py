@@ -327,39 +327,61 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   )
   df["short_diff_shares"] = df["ShortSaleTodayBalance"].diff().fillna(0.0)
 
-  # --- 計算自適應融資使用率與券資比 ---
-  if (
-    "MarginPurchaseTodayBalance" in df_single.columns
-    and "MarginPurchaseLimit" in df_single.columns
-  ):
-    print(f"df_single['MarginPurchaseTodayBalance']:{df_single['MarginPurchaseTodayBalance']} df_single['MarginPurchaseLimit'] : {df_single['MarginPurchaseLimit']}\n")
-    
-    # 1. 動態融資使用率 (%) = (融資餘額 / 融資限額) * 100
-    limit_clean = df_single["MarginPurchaseLimit"].replace(0, np.nan)
-    df_single["margin_usage_pct"] = (
-      df_single["MarginPurchaseTodayBalance"] / limit_clean
-    ) * 100.0
-    df_single["margin_usage_pct"] = (
-      df_single["margin_usage_pct"].ffill().fillna(0.0)
-    )
+  # =========================================================================
+  # 計算自適應融資使用率、融券使用率與券資比 (取代舊程式碼)
+  # =========================================================================
 
-  print(f"df_single['margin_usage_pct']:{df_single['margin_usage_pct']}@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n")
+  # 1. 基礎防護：確保 4 個原始信用欄位一定存在於 df_single 中 (缺失則補 np.nan)
+  for col in [
+      "MarginPurchaseTodayBalance",
+      "MarginPurchaseLimit",
+      "ShortSaleTodayBalance",
+      "ShortSaleLimit",
+  ]:
+    if col not in df_single.columns:
+      df_single[col] = np.nan
 
-  if (
-    "ShortSaleTodayBalance" in df_single.columns
-    and "MarginPurchaseTodayBalance" in df_single.columns
-  ):
-    print(f"df_single['MarginPurchaseTodayBalance']:{df_single['MarginPurchaseTodayBalance']} df_single['ShortSaleTodayBalance'] : {df_single['ShortSaleTodayBalance']}\n")
-    # 2. 券資比 (%) = (融券餘額 / 融資餘額) * 100
-    margin_clean = df_single["MarginPurchaseTodayBalance"].replace(0, np.nan)
-    df_single["margin_short_ratio"] = (
-      df_single["ShortSaleTodayBalance"] / margin_clean
-    ) * 100.0
-    df_single["margin_short_ratio"] = (
-      df_single["margin_short_ratio"].ffill().fillna(0.0)
-    )
+  # 2. 無條件建立 3 大自適應衍生指標 (採用三相邏輯：有資格算%、無資格記 0.0% 放行、缺資料保持 NA)
+  # (1) 動態融資使用率 (%)
+  df_single["margin_usage_pct"] = np.where(
+      df_single["MarginPurchaseLimit"] > 0,
+      (
+          df_single["MarginPurchaseTodayBalance"]
+          / df_single["MarginPurchaseLimit"]
+      )
+      * 100.0,
+      np.where(
+          df_single["MarginPurchaseLimit"] == 0, 0.0, np.nan
+      ),  # 無融資資格 = 0.0%
+  )
 
-  print(f"df_single['margin_short_ratio']:{df_single['margin_short_ratio']}@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n")
+  # (2) 動態融券使用率 (%)
+  df_single["short_usage_pct"] = np.where(
+      df_single["ShortSaleLimit"] > 0,
+      (df_single["ShortSaleTodayBalance"] / df_single["ShortSaleLimit"]) * 100.0,
+      np.where(
+          df_single["ShortSaleLimit"] == 0, 0.0, np.nan
+      ),  # 無融券資格 = 0.0%
+  )
+
+  # (3) 券資比 (%)
+  df_single["margin_short_ratio"] = np.where(
+      df_single["MarginPurchaseTodayBalance"] > 0,
+      (
+          df_single["ShortSaleTodayBalance"]
+          / df_single["MarginPurchaseTodayBalance"]
+      )
+      * 100.0,
+      np.where(
+          df_single["MarginPurchaseTodayBalance"] == 0, 0.0, np.nan
+      ),  # 無融資餘額 = 0.0%
+  )
+
+  # 3. 除錯印出 (此時 100% 安全，絕對不會再爆 KeyError)
+  print(f"df_single['margin_usage_pct']:\n{df_single['margin_usage_pct']}\n")
+  print(
+      f"df_single['margin_short_ratio']:\n{df_single['margin_short_ratio']}\n"
+  )
 
   # 🌟 新增：全量計算 MACD (12, 26, 9) 指標
   exp1 = df['close'].ewm(span=12, adjust=False).mean()
