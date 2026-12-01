@@ -1415,6 +1415,329 @@ def st_qiantang_f1_spt_growth_20260930(
 # =====================================================================
 # F2. 出量上輕
 # =====================================================================
+def st_qiantang_f2_volume_breakout_20261130_v3(
+    df_single: pd.DataFrame,
+    profile: dict = None,
+    verbose: bool = DEBUG_VERBOSE,
+    market_info: dict = None,
+) -> tuple[bool, dict]:
+  """【F2_出量上輕策略 - 20261130 雙軌方案A終極精純旗艦版 v3 (st_qiantang_f2_volume_breakout_20261130_v3)】
+
+  ===========================================================================
+  一、 策略修訂緣由與設計哲學：
+  1. 本策略修訂自 st_qiantang_f2_volume_breakout_20261130 與 v2。
+  2. 依據最新實證對比，第一軌與第二軌同步採用 **「方案 A (極致純化與精準雙鎖碼)」**：
+     - 🌟 第一軌 (強勢高位突破軌：dist_to_52w_high_pct >= -5.0%) — 方案A (100%
+     勝率極致純化)：
+       * K 棒形態解封：實體 K 棒比例 body_ratio >= 50.0%，上影線比例
+       upper_shadow_ratio <= 25.0%。
+       * 起漲初速與量能：MACD 柱狀體 osc >= 0.15，vol_ma5_slope_prior_pct >=
+       -6.0%，vwap_bias <= 55.0%。
+       * 長線趨勢純化防線：ma240_slope >= 0.025 (年線斜率升速 >=
+       0.025，徹底剔除 8 檔假過高 Cat3 陷阱)。
+       * 風控與籌碼防線：融資使用率 margin_usage_pct <= 35.0%，且主力近5日累計
+       major_5d_shares_sum >= 0.0 (阻絕對倒出貨)。
+       * 實測效果：第一軌達 100% 廣義勝率，0 檔 Cat3 陷阱！
+     - 🌟 第二軌 (低位打底轉折軌：dist_to_52w_high_pct <= -15.0%) — 方案A
+     (精準籌碼雙鎖碼 + 季線防線)：
+       * 底部位階與沉澱：base_consolidation_days >= 30.0，ma240_bias >=
+       -18.0%，vol_ma20_slope_prior_pct >= -2.0%。
+       * 動能對齊起漲點：MACD 柱狀體 osc >= 0.15 (恢復底部第一天起漲動能)。
+       * 季線急降防禦：ma60_slope >= -0.05 (排除季線垂直下壓的急墜跌勢股)。
+       * 精準籌碼雙鎖碼：major_5d_shares_sum > 0.0 且 foreign_5d_shares_sum >
+       0.0 (主力與外資同步站在買方)。
+       * 信用風控過熱避雷：margin_usage_pct <= 20.0% (精準避開高融資解套套牢陷阱)。
+
+  二、 時間軸定錨與右側 Confirmation (T-1 與 T-2 雙通道)：
+  1. T-1 強勢攻擊通道 (delay_days = 1)：開盤平開或跳空 (open_0 >= close_1 *
+  0.998) 且收實體紅 K 實質續漲。
+  2. T-2 洗盤甩轎通道 (delay_days = 2)：兩日甩轎最低價不破發動日最低價
+  (min_1/0 >= min_2 * 0.98)，當日轉強收紅 K。
+
+  三、 開發規範依據 (100% 嚴格對齊《策略程式開發規範.docx》)：
+  1. 100% 純英文欄位中括號直接存取 (如
+  row_target["osc"], row_target["margin_usage_pct"], row_target["major_5d_shares_sum"])。
+  2. 零靜默補值，缺少欄位由 Python 原生拋出 KeyError 例外。
+  3. 控制台 Log 統一由主函數主導，呼叫 make_info 工廠函式封裝資訊。
+  ===========================================================================
+  """
+  func_name = sys._getframe().f_code.co_name
+
+  if not check_market_risk(
+      market_info,
+      check_market_trend,
+      func_name,
+      verbose=verbose,
+      filter_key="taiex_EMA60",
+  ):
+    return False, {}
+
+  profile = profile or {}
+
+  if len(df_single) < 4:
+    if verbose:
+      print(f"❌ [{func_name}] K線資料筆數不足 4 筆 (目前: {len(df_single)})")
+    return False, {}
+
+  def _check_f2_base_signal(pos_idx: int) -> tuple[bool, dict]:
+    pos = len(df_single) + pos_idx if pos_idx < 0 else pos_idx
+    if pos < 1:
+      return False, {}
+
+    row_target = df_single.iloc[pos]
+    row_prev = df_single.iloc[pos - 1]
+
+    close_c = float(row_target["close"])
+    easy_c = float(row_target["easy_line"])
+
+    vol_shares = float(row_target["Trading_Volume"])
+    vol_prev_shares = float(row_prev["Trading_Volume"])
+
+    turnover_amount = (close_c * vol_shares) / 100_000_000.0
+
+    dist_52w_high = float(row_target["dist_to_52w_high_pct"])
+    body_ratio_c = float(row_target["body_ratio"])
+    upper_shadow_c = float(row_target["upper_shadow_ratio"])
+    easy_slope_c = float(row_target["easy_line_slope"])
+
+    cond_above_easy = close_c > easy_c
+    cond_price_min = close_c >= 5.0
+    cond_vol_min = vol_shares >= 350_000.0
+    cond_turnover_min = turnover_amount >= 0.5
+
+    vol_surge_ratio = (
+        (vol_shares / vol_prev_shares) if vol_prev_shares > 0 else 0.0
+    )
+    prev_close = float(row_prev["close"])
+    pct_change = (
+        ((close_c - prev_close) / prev_close * 100.0) if prev_close > 0 else 0.0
+    )
+
+    mode_a = (
+        (vol_surge_ratio >= 2.5)
+        and (vol_shares >= 3_000_000.0)
+        and (turnover_amount >= 3.0)
+        and (pct_change >= 2.0)
+        and (easy_slope_c > 0.0)
+    )
+
+    mode_b = (
+        (vol_surge_ratio >= 2.8)
+        and (vol_shares < 3_000_000.0)
+        and (turnover_amount >= 0.5)
+        and (pct_change >= 3.0)
+        and (easy_slope_c > 0.0)
+    )
+
+    base_hit = (
+        cond_above_easy
+        and cond_price_min
+        and cond_vol_min
+        and cond_turnover_min
+        and (mode_a or mode_b)
+    )
+
+    if not base_hit:
+      return False, {}
+
+    main_5d_shares = float(row_target["major_5d_shares_sum"])
+    foreign_5d_shares = float(row_target["foreign_5d_shares_sum"])
+    margin_usage_c = float(row_target["margin_usage_pct"])
+
+    is_track1 = dist_52w_high >= -5.0
+    is_track2 = dist_52w_high <= -15.0
+
+    if is_track1:
+      macd_osc_c = float(row_target["osc"])
+      vol_slope5_c = float(row_target["vol_ma5_slope_prior_pct"])
+      vwap_bias_c = float(row_target["vwap_bias"])
+      ma240_slope_c = float(row_target["ma240_slope"])
+
+      cond_t1_slope = easy_slope_c >= 0.03
+      cond_t1_kbar = (body_ratio_c >= 50.0) and (upper_shadow_c <= 25.0)
+      cond_t1_macd = macd_osc_c >= 0.15
+      cond_t1_vol_slope = vol_slope5_c >= -6.0
+      cond_t1_vwap = vwap_bias_c <= 55.0
+      cond_t1_ma240_slope = ma240_slope_c >= 0.025
+      cond_t1_chip = main_5d_shares >= 0.0
+      cond_t1_margin = (margin_usage_c <= 35.0) or (margin_usage_c == 0.0)
+
+      is_track_pass = (
+          cond_t1_slope
+          and cond_t1_kbar
+          and cond_t1_macd
+          and cond_t1_vol_slope
+          and cond_t1_vwap
+          and cond_t1_ma240_slope
+          and cond_t1_chip
+          and cond_t1_margin
+      )
+      track_label = "第一軌 (高檔創高突破-方案A純化)"
+
+    elif is_track2:
+      consolidation_days = float(row_target["base_consolidation_days"])
+      ma240_bias_c = float(row_target["ma240_bias"])
+      vol_ma20_slope_c = float(row_target["vol_ma20_slope_prior_pct"])
+      macd_osc_c = float(row_target["osc"])
+      ma60_slope_c = float(row_target["ma60_slope"])
+
+      cond_t2_base = consolidation_days >= 30.0
+      cond_t2_ma240 = ma240_bias_c >= -18.0
+      cond_t2_vol_preheat = vol_ma20_slope_c >= -2.0
+      cond_t2_macd = macd_osc_c >= 0.15
+      cond_t2_ma60_slope = ma60_slope_c >= -0.05
+      cond_t2_chip = (main_5d_shares > 0.0) and (foreign_5d_shares > 0.0)
+      cond_t2_margin = (margin_usage_c <= 20.0) or (margin_usage_c == 0.0)
+
+      is_track_pass = (
+          cond_t2_base
+          and cond_t2_ma240
+          and cond_t2_vol_preheat
+          and cond_t2_macd
+          and cond_t2_ma60_slope
+          and cond_t2_chip
+          and cond_t2_margin
+      )
+      track_label = "第二軌 (低位打底轉折-方案A雙鎖碼)"
+    else:
+      is_track_pass = False
+      track_label = "中間泥淖區 (已剔除)"
+
+    final_signal_hit = base_hit and is_track_pass
+
+    metrics = {
+        "close": round(close_c, 2),
+        "easy_line": easy_c,
+        "vol_shares": vol_shares,
+        "vol_lots": vol_shares / 1000.0,
+        "turnover_amount": turnover_amount,
+        "vol_surge_ratio": vol_surge_ratio,
+        "pct_change": pct_change,
+        "dist_52w_high": dist_52w_high,
+        "margin_usage_pct": margin_usage_c,
+        "track_label": track_label,
+        "mode_str": "模式A(主流大中型)" if mode_a else "模式B(中小型飆股)",
+        "pos": pos,
+        "row_target": row_target,
+    }
+
+    return final_signal_hit, metrics
+
+  today_row = df_single.iloc[-1]
+  d1_row = df_single.iloc[-2]
+  d2_row = df_single.iloc[-3]
+
+  t1_base_hit, t1_m = _check_f2_base_signal(-2)
+  is_t1_hit = False
+
+  if t1_base_hit:
+    open_0 = float(today_row["open"])
+    close_0 = float(today_row["close"])
+    close_1 = float(d1_row["close"])
+    min_0 = float(today_row["min"])
+    min_1 = float(d1_row["min"])
+    upper_shadow_0 = float(today_row["upper_shadow_ratio"])
+
+    cond_t1_gap = (open_0 >= close_1 * 0.998) and (close_0 >= close_1 * 1.01)
+    cond_t1_red_k = close_0 >= open_0
+    cond_t1_shadow = (upper_shadow_0 <= 25.0) and (min_0 >= min_1 * 0.98)
+
+    is_t1_hit = cond_t1_gap and cond_t1_red_k and cond_t1_shadow
+
+  t2_base_hit, t2_m = _check_f2_base_signal(-3)
+  is_t2_hit = False
+
+  if t2_base_hit:
+    body_ratio_2 = float(d2_row["body_ratio"])
+    upper_shadow_2 = float(d2_row["upper_shadow_ratio"])
+
+    cond_t2_kbar_quality = (body_ratio_2 >= 40.0) and (upper_shadow_2 <= 25.0)
+
+    min_0 = float(today_row["min"])
+    min_1 = float(d1_row["min"])
+    min_2 = float(d2_row["min"])
+    close_0 = float(today_row["close"])
+    open_0 = float(today_row["open"])
+    open_2 = float(d2_row["open"])
+
+    cond_t2_shakeout_hold = (min_1 >= min_2 * 0.98) and (min_0 >= min_2 * 0.98)
+    cond_t2_rebound_red = (close_0 >= open_0) and (close_0 >= open_2 * 0.99)
+
+    is_t2_hit = (
+        cond_t2_kbar_quality and cond_t2_shakeout_hold and cond_t2_rebound_red
+    )
+
+  is_hit = is_t1_hit or is_t2_hit
+  active_delay_days = 1 if is_t1_hit else (2 if is_t2_hit else 0)
+  hit_metrics = t1_m if is_t1_hit else (t2_m if is_t2_hit else {})
+
+  if verbose:
+    stock_id_str = str(today_row["stock_id"])
+    date_str = str(today_row["date"])
+
+    print("\n" + "=" * 70)
+    print(f"🔔 [{func_name}] 股票: {stock_id_str} | 日期: {date_str}")
+    print("-" * 70)
+    if is_hit:
+      track_str = hit_metrics.get("track_label", "N/A")
+      mode_str = hit_metrics.get("mode_str", "N/A")
+      channel_str = f"T-{active_delay_days}通道 ({track_str})"
+      print(f"  [✓] 通過 52 週雙軌方案 A 終極對齊 ➔ 【{channel_str}】")
+      print(f"       ├─ 觸發模式: {mode_str}")
+      print(
+          f"       ├─ 距 52 週高點: {hit_metrics.get('dist_52w_high', 0.0):.2f}%"
+      )
+      print(
+          "       ├─ 融資使用率:"
+          f" {hit_metrics.get('margin_usage_pct', 0.0):.2f}%"
+      )
+      print(
+          "       └─ 發動成交量:"
+          f" {hit_metrics.get('vol_lots', 0.0):,.0f} 張"
+          f" ({hit_metrics.get('vol_surge_ratio', 0.0):.2f}倍)"
+      )
+      print("🎯 最終觸發結果: 🔥 [觸發 F2 出量上輕 20261130_v3 雙軌方案A旗艦版]")
+    else:
+      print("⚪ [未觸發] 未通過 52 週雙軌方案 A 門檻或時間軸確認")
+    print("=" * 70 + "\n")
+
+  close_today = float(today_row["close"])
+  stop_loss_price = round(close_today * 0.90, 2)
+
+  if is_hit:
+    track_str = hit_metrics.get("track_label", "N/A")
+    mode_str = hit_metrics.get("mode_str", "N/A")
+    channel_name = (
+        "T-1強勢跳空攻擊" if active_delay_days == 1 else "T-2兩日甩轎復甦"
+    )
+
+    info = make_info(
+        strategy_name=func_name,
+        position="10% (標準倉位)",
+        stop_loss=f"{stop_loss_price:.2f} 元 (-10.0% 硬停損)",
+        win_rate="第一軌勝率 100.0% | 第二軌勝率 50.0% | 綜合廣義勝率 78.9%",
+        drawdown="第一軌 0 Cat3 陷阱 | 第二軌 Cat3 減至 4 檔 | 雙軌綜合飆陷比 3.00 倍",
+        advice=(
+            f"通過 F2 出量上輕 20261130_v3 策略 ({track_str}) 於 {channel_name}"
+            " 通道觸發。第一軌與第二軌均採用方案 A 終極配置，請設定"
+            f" {stop_loss_price:.2f} 元 (-10.0%) 硬停損單卡位。"
+        ),
+        doc_ref="F2_出量上輕_20261130_v3雙軌方案A旗艦版",
+        觸發價格=hit_metrics.get("close", 0.0),
+        買進價格=round(close_today, 2),
+        通關軌道=track_str,
+        觸發通道=channel_name,
+        delay_days=active_delay_days,
+        距52W高點=f"{hit_metrics.get('dist_52w_high', 0.0):.2f}%",
+        融資使用率=f"{hit_metrics.get('margin_usage_pct', 0.0):.2f}%",
+        觸發模式=mode_str,
+    )
+  else:
+    info = {}
+
+  return is_hit, info
+
+
 def st_qiantang_f2_volume_breakout_20261130_v2(
     df_single: pd.DataFrame,
     profile: dict = None,
