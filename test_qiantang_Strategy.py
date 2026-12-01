@@ -41,6 +41,7 @@ from strategy.qiantang_strategies import (
     st_qiantang_f2_volume_breakout_20261130_v2,
     st_qiantang_f2_volume_breakout_20261130_v3,
     st_qiantang_f2_volume_breakout_20261130_v4,
+    st_qiantang_f2_volume_breakout_20261130_v5,
 
     st_qiantang_f3_after_shakeout,  # 洗盤後
 
@@ -118,22 +119,23 @@ from utils import (
 # =====================================================================
 # 💡 目前僅單獨測試：st_qiantang_f3_after_shakeout_20261001_1
 TEST_QIANTANG_STRATEGY = [
-    st_qiantang_f1_spt_growth,      # F1: 筆張現形
-    st_qiantang_f1_spt_growth_20261125, #雙軌策略, 修改為delay_days方式執行雙軌策略
-    st_qiantang_f1_spt_growth_20261127, #雙軌策略優化    
-    st_qiantang_f1_spt_growth_20261125_tbase3, #Tbase+3右側確認
-    st_qiantang_f1_spt_growth_20261125_tbase3_v2, #st_qiantang_f1_spt_growth_20261125策略用MID100股票池回測, 重新依照回測資料進行優化, 並增加Tbase+3右側確認機制, 
+    #st_qiantang_f1_spt_growth,      # F1: 筆張現形
+    #st_qiantang_f1_spt_growth_20261125, #雙軌策略, 修改為delay_days方式執行雙軌策略
+    #st_qiantang_f1_spt_growth_20261127, #雙軌策略優化    
+    #st_qiantang_f1_spt_growth_20261125_tbase3, #Tbase+3右側確認
+    #st_qiantang_f1_spt_growth_20261125_tbase3_v2, #st_qiantang_f1_spt_growth_20261125策略用MID100股票池回測, 重新依照回測資料進行優化, 並增加Tbase+3右側確認機制, 
                                                 #直接由st_qiantang_f1_spt_growth_20261125策略直接進行優化
     #st_qiantang_f1_spt_growth_20261125_tbase3_v3, #st_qiantang_f1_spt_growth_20261125策略用MID100股票池回測, 重新依照回測資料進行優化, 單純增加Tbase+3右側確認機制
     
     #st_qiantang_f1_spt_growth_20261121,
 
     #出量上輕目前值得參考的策略
-    #st_qiantang_f2_volume_breakout, # F2: 出量上輕
-    #st_qiantang_f2_volume_breakout_1128, #從st_qiantang_f2_volume_breakout重新優化T-2, 刪除CAT 3股
-    #st_qiantang_f2_volume_breakout_20261130, #依照Gemini的實戰判斷決策樹總結開發的新策略
-    #st_qiantang_f2_volume_breakout_20261130_v3,
-    #st_qiantang_f2_volume_breakout_20261130_v4,
+    st_qiantang_f2_volume_breakout, # F2: 出量上輕
+    st_qiantang_f2_volume_breakout_1128, #從st_qiantang_f2_volume_breakout重新優化T-2, 刪除CAT 3股
+    st_qiantang_f2_volume_breakout_20261130, #依照Gemini的實戰判斷決策樹總結開發的新策略
+    st_qiantang_f2_volume_breakout_20261130_v3,
+    st_qiantang_f2_volume_breakout_20261130_v4,
+    st_qiantang_f2_volume_breakout_20261130_v5,
     
     
     #st_qiantang_f2_volume_breakout_1127, #優化T-2, 刪除CAT 3股, 失敗
