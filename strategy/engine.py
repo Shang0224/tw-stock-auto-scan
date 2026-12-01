@@ -343,6 +343,8 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
       df_single["margin_usage_pct"].ffill().fillna(0.0)
     )
 
+  print(f"df_single["margin_usage_pct"]:{df_single["margin_usage_pct"]}\n")
+
   if (
     "ShortSaleTodayBalance" in df_single.columns
     and "MarginPurchaseTodayBalance" in df_single.columns
@@ -356,6 +358,8 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
     df_single["margin_short_ratio"] = (
       df_single["margin_short_ratio"].ffill().fillna(0.0)
     )
+
+  print(f"df_single["margin_short_ratio"]:{df_single["margin_short_ratio"]}\n")
 
   # 🌟 新增：全量計算 MACD (12, 26, 9) 指標
   exp1 = df['close'].ewm(span=12, adjust=False).mean()
