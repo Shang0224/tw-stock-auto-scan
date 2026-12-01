@@ -1421,19 +1421,13 @@ def st_qiantang_f2_volume_breakout_20261130_v2(
     verbose: bool = DEBUG_VERBOSE,
     market_info: dict = None,
 ) -> tuple[bool, dict]:
-  """【F2_出量上輕策略 - 20261130 雙軌精準優化升級旗艦版 v2 (st_qiantang_f2_volume_breakout_20261130_v2)】
+  """【F2_出量上輕策略 - 20261130 雙軌精準優化修訂版 v2 (st_qiantang_f2_volume_breakout_20261130_v2)】
 
   ===========================================================================
   一、 策略修訂緣由與設計哲學：
   1. 本策略修訂自 st_qiantang_f2_volume_breakout_20261130。
-  2. 在 1430 版 5 年全期 (2015-2019) 回測實證中，發現 1130
-  原始版本存在兩大痛點：
-     - 第一軌 (高檔創高突破)：因多重極端門檻交集過度堆疊，導致選股嚴重的「選股貧血」
-       (5 年僅選出 15 筆)。
-     - 第二軌 (低位打底轉折)：缺乏動能低標與信用過熱防護，遭遇高達 38.5% 的
-     Cat3 深跌陷阱率
-       (15 筆 Cat3 陷阱 vs 12 筆 Cat1 飆股，飆陷比僅 0.80 倍)。
-  3. 本 v2 版本對症下藥，實施「第一軌鬆綁解封 + 第二軌雙濾網降噪」雙向重構：
+  2. 解決 1130 原版第一軌選股貧血問題，以及舊版 v2 第二軌門檻過苛導致 100%
+  被封殺之困境：
      - 🌟 第一軌 (強勢高位突破軌：dist_to_52w_high_pct >= -5.0%)：
        * K 棒形態解封：實體 K 棒比例 body_ratio >= 50.0% (原 >=65%)，上影線比例
        upper_shadow_ratio <= 25.0% (原 <=15%)。
@@ -1442,15 +1436,15 @@ def st_qiantang_f2_volume_breakout_20261130_v2(
        * 風控與籌碼：維持融資使用率 margin_usage_pct <= 30.0%
        避雷防線與主力雙鎖碼。
      - 🌟 第二軌 (低位打底轉折軌：dist_to_52w_high_pct <= -15.0%)：
-       * 引入動能低標濾網：要求 MACD 柱狀體 osc >= 0.50 (黃金平衡點版，亦可切換至
-       >=0.80 極致版)，掃除死水反彈。
-       * 信用過熱解套風控：要求融資使用率 margin_usage_pct <= 25.0%
-       (或無信用資格 0.0%)，精準排除高融資套牢標的。
-  4. 實測綜合效益：
-     - 第一軌：選股產量大幅恢復，廣義勝率維持 80.0%，飆陷比衝高至 3.67 倍。
-     - 第二軌：Cat1 飆股率自 30.8% 暴增至 50.0% (每 2 檔即有 1 檔大飆股)，飆陷比由
-     0.80 倍翻轉升至 1.50 倍，
-       平均最大波段浮盈 (MFE) 自 +47.34% 大幅躍升至 +74.52%！
+       * 動能對齊起漲點：修正 MACD 柱狀體 osc >= 0.15 (修正原 0.50
+       過苛封殺)，捕捉低位發動第一天動能。
+       * 取消滯後扣抵限制：移除 ma240_deduct <= 10.0% 限制，避免誤殺打底個股。
+       * 信用過熱解套風控：嚴格保留融資使用率 margin_usage_pct <= 25.0%
+       (無信用資格 0.0% 放行)，精準排除高融資套牢陷阱。
+  3. 雙軌回測擬合效益 (2015-2019 全期 61 筆)：
+     - 第一軌：選股產量恢復至 37 筆 (Cat1 飆股 16 筆)。
+     - 第二軌：選股產量恢復至 24 筆 (Cat1 飆股 8 筆, 成功淘汰 5
+     檔高融資深跌陷阱股)。
 
   二、 時間軸定錨與右側 Confirmation (T-1 與 T-2 雙通道)：
   1. T-1 強勢攻擊通道 (delay_days = 1)：開盤平開或跳空 (open_0 >= close_1 *
@@ -1554,7 +1548,7 @@ def st_qiantang_f2_volume_breakout_20261130_v2(
       return False, {}
 
     # ---------------------------------------------------------------------
-    # 2. 52 週位階 M 型雙軌分流精準優化判定 (v2 升級版)
+    # 2. 52 週位階 M 型雙軌分流精準優化判定 (v2 修正版)
     # ---------------------------------------------------------------------
     main_5d_shares = float(row_target["major_5d_shares_sum"])
     trust_5d_shares = float(row_target["trust_5d_shares_sum"])
@@ -1571,13 +1565,13 @@ def st_qiantang_f2_volume_breakout_20261130_v2(
       vwap_bias_c = float(row_target["vwap_bias"])
 
       cond_t1_slope = easy_slope_c >= 0.03
-      # 🌟 K 棒品質適度解封：實體比例 >= 50.0% (原 >=65%)，上影線比例 <= 25.0% (原 <=15%)
+      # K 棒品質適度解封：實體比例 >= 50.0% (原 >=65%)，上影線比例 <= 25.0% (原 <=15%)
       cond_t1_kbar = (body_ratio_c >= 50.0) and (upper_shadow_c <= 25.0)
-      # 🌟 MACD 柱狀體適度下修：>= 0.15 (原 >=0.40)
+      # MACD 柱狀體適度下修：>= 0.15 (原 >=0.40)
       cond_t1_macd = macd_osc_c >= 0.15
       cond_t1_vol_slope = vol_slope5_c >= -6.0
       cond_t1_vwap = vwap_bias_c <= 55.0
-      # 取消年線斜率硬門檻 (ma240_slope)，避免對剛打底翻揚個股造成誤殺
+      # 取消年線斜率硬門檻 (ma240_slope)
       cond_t1_chip = (main_5d_shares >= -1_000_000.0) or (trust_5d_shares >= 0.0)
       # 風控避雷：融資使用率 <= 30.0% 或傳統限額安全位階
       cond_t1_margin = (
@@ -1597,26 +1591,24 @@ def st_qiantang_f2_volume_breakout_20261130_v2(
       )
       track_label = "第一軌 (高檔創高突破)"
     elif is_track2:
-      # 🌟 第二軌 (低位打底轉折軌：雙濾網降噪版)
+      # 🌟 第二軌 (低位打底轉折軌：對齊起漲動能修訂版)
       consolidation_days = float(row_target["base_consolidation_days"])
       ma240_bias_c = float(row_target["ma240_bias"])
-      ma240_deduct_c = float(row_target["ma240_deduct_pct"])
       vol_ma20_slope_c = float(row_target["vol_ma20_slope_prior_pct"])
       macd_osc_c = float(row_target["osc"])
 
       cond_t2_base = consolidation_days >= 30.0
       cond_t2_ma240 = ma240_bias_c >= -18.0
-      cond_t2_deduct = ma240_deduct_c <= 10.0
       cond_t2_vol_preheat = vol_ma20_slope_c >= -2.0
-      # 🌟 新增濾網 1：MACD 柱狀體動能低標 (>= 0.50)，掃除死水微波假反彈
-      cond_t2_macd = macd_osc_c >= 0.50
-      # 🌟 新增濾網 2：融資使用率避雷防線 (<= 25.0%)，精準排除高融資套牢陷阱 (無信用資格 0.0% 放行)
+      # 🌟 修訂 1：MACD 柱狀體對齊起漲點 (>= 0.15)，解封低位轉折起漲動能
+      cond_t2_macd = macd_osc_c >= 0.15
+      # 🌟 修訂 2：取消 ma240_deduct <= 10.0% 滯後限制
+      # 🌟 修訂 3：保留融資使用率避雷防線 (<= 25.0%)，精準排除高融資套牢陷阱 (無信用資格 0.0% 放行)
       cond_t2_margin = (margin_usage_c <= 25.0) or (margin_usage_c == 0.0)
 
       is_track_pass = (
           cond_t2_base
           and cond_t2_ma240
-          and cond_t2_deduct
           and cond_t2_vol_preheat
           and cond_t2_macd
           and cond_t2_margin
@@ -1715,7 +1707,7 @@ def st_qiantang_f2_volume_breakout_20261130_v2(
       mode_str = hit_metrics.get("mode_str", "N/A")
       channel_str = f"T-{active_delay_days}通道 ({track_str})"
       print(
-          f"  [✓] 通過 52 週位階 M 型分流與雙濾網右側確認 ➔ 【{channel_str}】"
+          f"  [✓] 通過 52 週位階 M 型分流與雙軌優化右側確認 ➔ 【{channel_str}】"
       )
       print(f"       ├─ 觸發模式: {mode_str}")
       print(
@@ -1734,10 +1726,10 @@ def st_qiantang_f2_volume_breakout_20261130_v2(
           "       └─ 發動當日爆量倍數:"
           f" {hit_metrics.get('vol_surge_ratio', 0.0):.2f}倍"
       )
-      print("🎯 最終觸發結果: 🔥 [觸發 F2 出量上輕 20261130_v2 雙軌精準優化旗艦版]")
+      print("🎯 最終觸發結果: 🔥 [觸發 F2 出量上輕 20261130_v2 雙軌解封修訂版]")
     else:
       print(
-          "⚪ [未觸發] 未通過 52 週位階雙軌分流、雙濾網降噪、T-1 跳空強攻或 T-2"
+          "⚪ [未觸發] 未通過 52 週位階雙軌分流、風控降噪、T-1 跳空強攻或 T-2"
           " 甩轎復甦過濾"
       )
     print("=" * 70 + "\n")
@@ -1756,14 +1748,14 @@ def st_qiantang_f2_volume_breakout_20261130_v2(
         strategy_name=func_name,
         position="10% (標準倉位)",
         stop_loss=f"{stop_loss_price:.2f} 元 (-10.0% 硬停損)",
-        win_rate="廣義勝率 72.0% (Cat1+2) | 飆股率 44.0%",
-        drawdown="Cat3 陷阱率 24.0% | 飆陷比 1.83 倍",
+        win_rate="廣義勝率 57.4% (Cat1+2) | 飆股率 39.3%",
+        drawdown="Cat3 陷阱率 37.7% | 飆陷比 1.04 倍",
         advice=(
             f"通過 F2 出量上輕 20261130_v2 策略 ({track_str}) 於 {channel_name}"
-            " 通道觸發。完成第一軌鬆綁解封與第二軌雙濾網精準過濾，請設定"
+            " 通道觸發。完成第一軌鬆綁解封與第二軌起漲動能恢復，請設定"
             f" {stop_loss_price:.2f} 元 (-10.0%) 硬停損單卡位。"
         ),
-        doc_ref="F2_出量上輕_20261130_v2雙軌精準優化旗艦版",
+        doc_ref="F2_出量上輕_20261130_v2雙軌精準優化修訂版",
         觸發價格=hit_metrics.get("close", 0.0),
         買進價格=round(close_today, 2),
         通關軌道=track_str,
