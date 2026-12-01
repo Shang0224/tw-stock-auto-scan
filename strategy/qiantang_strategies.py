@@ -1716,7 +1716,7 @@ def st_qiantang_f2_volume_breakout_20261130(
             ),
             doc_ref="F2_出量上輕_20261130_第一軌Cat1Cat3數據精準優化版",
             觸發價格=hit_metrics.get("close", 0.0),
-            買進價格=close_today,
+            買進價格=round(close_today, 2),
             通關軌道=track_str,
             觸發通道=channel_name,
             delay_days=active_delay_days,
