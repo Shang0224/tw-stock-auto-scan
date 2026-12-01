@@ -313,23 +313,6 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
     )
 
   # 2. 融資融券 (存量)：先 ffill 避開單日 API 漏抓陷阱，再補 0.0 (單位: 張)  
-  if "MarginPurchaseTodayBalance" in df.columns:
-    df["MarginPurchaseTodayBalance"] = (
-      df["MarginPurchaseTodayBalance"].ffill().fillna(0.0)
-    )
-    df["ShortSaleTodayBalance"] = (
-      df["ShortSaleTodayBalance"].ffill().fillna(0.0)
-    )
-
-  # 3. 計算當日增減 (單位: 張，不會產生假的 -5000 張爆砍訊號)
-  df["margin_diff_shares"] = (
-      df["MarginPurchaseTodayBalance"].diff().fillna(0.0)
-  )
-  df["short_diff_shares"] = df["ShortSaleTodayBalance"].diff().fillna(0.0)
-
-  # =========================================================================
-  # 計算自適應融資使用率、融券使用率與券資比 (取代舊程式碼)
-  # =========================================================================
 
   # 1. 基礎防護：確保 4 個原始信用欄位一定存在於 df_single 中 (缺失則補 np.nan)
   for col in [
@@ -340,6 +323,25 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   ]:
     if col not in df.columns:
       df[col] = np.nan
+
+
+  # 2. 獨立進行 ffill 與補 0 (此時 100% 安全，絕不引發 KeyError)
+  df["MarginPurchaseTodayBalance"] = (
+      df["MarginPurchaseTodayBalance"].ffill().fillna(0.0)
+  )
+  df["ShortSaleTodayBalance"] = (
+      df["ShortSaleTodayBalance"].ffill().fillna(0.0)
+  )
+
+  # 3. 計算當日增減 (單位: 張，不會產生假的 -5000 張爆砍訊號)
+  df["margin_diff_shares"] = (
+      df["MarginPurchaseTodayBalance"].diff().fillna(0.0)
+  )
+  df["short_diff_shares"] = df["ShortSaleTodayBalance"].diff().fillna(0.0)
+
+  # =========================================================================
+  # 計算自適應融資使用率、融券使用率與券資比 (取代舊程式碼)
+  # =========================================================================
 
   # 2. 無條件建立 3 大自適應衍生指標 (採用三相邏輯：有資格算%、無資格記 0.0% 放行、缺資料保持 NA)
   # (1) 動態融資使用率 (%)
