@@ -1600,7 +1600,7 @@ def st_qiantang_f2_volume_breakout_20261130(
         final_signal_hit = base_hit and is_track_pass
 
         metrics = {
-            "close": close_c,
+            "close": round(close_c,2),
             "easy_line": easy_c,
             "vol_shares": vol_shares,
             "vol_lots": vol_shares / 1000.0,
