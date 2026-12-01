@@ -448,34 +448,41 @@ def scan_qiantang_strategy_day(
                   f"{prefix}季線扣抵位置(%)": round(float(row_t0.get("ma60_deduct_bias")), 2),
                   
                   f"{prefix}MA240年線": round(float(row_t0["MA240"]), 2),
-                  f"{prefix}MA240斜率": round(float(row_t0.get("ma240_slope")), 4),
+                  f"{prefix}MA240斜率": round(float(row_t0["ma240_slope"]), 4),
                   f"{prefix}年線乖離率(%)": round(float(row_t0["ma240_bias"]), 2),
                   f"{prefix}年線扣抵位置(%)": round(float(row_t0["ma240_deduct_bias"]), 2),
                                     
-                  f"{prefix}均線多頭排列": bool(row_t0.get("is_bull_alignment", False)),
+                  f"{prefix}均線多頭排列": bool(row_t0["is_bull_alignment"]),
                   f"{prefix}均線糾結度(%)": round(float(row_t0["ma_tangle_ratio"]), 2),
                   f"{prefix}T-1~T-3甩轎期最大成交量": round(float(row_t0["vol_shakeout_max"]), 2),
 
                   # 籌碼特徵
-                  f"{prefix}外資買超(張)": safe_lots_from_shares(row_t0.get('Foreign_Investor')),
-                  f"{prefix}投信買超(張)": safe_lots_from_shares(row_t0.get('Investment_Trust')),
-                  f"{prefix}自營商買超(張)": safe_lots_from_shares(row_t0.get("Dealer_self")),
-                  f"{prefix}主力買超(張)": safe_lots_from_shares(row_t0.get('major_net')),
-                  f"{prefix}外資近5日累計(張)": safe_lots_from_shares(row_t0.get('foreign_5d_shares_sum')),
-                  f"{prefix}投信近5日累計(張)": safe_lots_from_shares(row_t0.get('trust_5d_shares_sum')),
-                  f"{prefix}主力近5日累計(張)": safe_lots_from_shares(row_t0.get('major_5d_shares_sum')),
-                  f"{prefix}融資餘額(張)": safe_lots_from_lots(row_t0.get("MarginPurchaseTodayBalance")),
-                  f"{prefix}融資當日增減(張)": safe_lots_from_shares(row_t0.get('margin_diff_shares')),
-                  f"{prefix}融券餘額(張)": safe_lots_from_lots(row_t0.get("ShortSaleTodayBalance")),
-                  f"{prefix}融券當日增減(張)": safe_lots_from_lots(row_t0.get("short_diff_shares")),                  
+                  f"{prefix}外資買超(張)": safe_lots_from_shares(row_t0['Foreign_Investor']),
+                  f"{prefix}投信買超(張)": safe_lots_from_shares(row_t0['Investment_Trust']),
+                  f"{prefix}自營商買超(張)": safe_lots_from_shares(row_t0["Dealer_self"]),
+                  f"{prefix}主力買超(張)": safe_lots_from_shares(row_t0['major_net']),
+                  f"{prefix}外資近5日累計(張)": safe_lots_from_shares(row_t0['foreign_5d_shares_sum']),
+                  f"{prefix}投信近5日累計(張)": safe_lots_from_shares(row_t0['trust_5d_shares_sum']),
+                  f"{prefix}主力近5日累計(張)": safe_lots_from_shares(row_t0['major_5d_shares_sum']),
+                  f"{prefix}融資餘額(張)": safe_lots_from_lots(row_t0["MarginPurchaseTodayBalance"]),
+                  f"{prefix}融資當日增減(張)": safe_lots_from_lots(row_t0['margin_diff_shares']),
+                  f"{prefix}融券餘額(張)": safe_lots_from_lots(row_t0["ShortSaleTodayBalance"]),
+                  f"{prefix}融券當日增減(張)": safe_lots_from_lots(row_t0["short_diff_shares"]),
+                  
+                  # 🌟 融資融券限額與自適應衍生指標 (直接中括號存取，不做任何檢查)
+                  f"{prefix}融資限額(張)": int(row_t0["MarginPurchaseLimit"]),
+                  f"{prefix}融券限額(張)": int(row_t0["ShortSaleLimit"]),
+                  f"{prefix}融資使用率(%)": round(float(row_t0["margin_usage_pct"]), 2),
+                  f"{prefix}融券使用率(%)": round(float(row_t0["short_usage_pct"]), 2),
+                  f"{prefix}券資比(%)": round(float(row_t0["margin_short_ratio"]), 2),                  
                   
                   # --- 🌟 新增：進階波動度、通道與當日微觀指標 (從 row_t0 提取) ---
-                  f"{prefix}14日ATR波幅": round(float(row_t0.get("atr14", 0)), 2),
-                  f"{prefix}14日ATR波動率(%)": round(float(row_t0.get("atr14_pct", 0)), 2),
-                  f"{prefix}布林通道擠壓度(%)": round(float(row_t0.get("bb_bandwidth", 0)), 2),
-                  f"{prefix}爆量Z分數": round(float(row_t0.get("vol_zscore", 0)), 2),
-                  f"{prefix}VWAP價格": round(float(row_t0.get("vwap", 0)), 2),
-                  f"{prefix}VWAP乖離率(%)": round(float(row_t0.get("vwap_bias", 0)), 2),
+                  f"{prefix}14日ATR波幅": round(float(row_t0["atr14"]), 2),
+                  f"{prefix}14日ATR波動率(%)": round(float(row_t0["atr14_pct"]), 2),
+                  f"{prefix}布林通道擠壓度(%)": round(float(row_t0["bb_bandwidth"]), 2),
+                  f"{prefix}爆量Z分數": round(float(row_t0["vol_zscore"]), 2),
+                  f"{prefix}VWAP價格": round(float(row_t0["vwap"]), 2),
+                  f"{prefix}VWAP乖離率(%)": round(float(row_t0["vwap_bias"]), 2),
               }
 
               hit_record.update(t0_features)
