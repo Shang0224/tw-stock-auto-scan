@@ -332,6 +332,8 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
     "MarginPurchaseTodayBalance" in df_single.columns
     and "MarginPurchaseLimit" in df_single.columns
   ):
+    print(f"df_single["MarginPurchaseTodayBalance"]:{df_single["MarginPurchaseTodayBalance"]} df_single["MarginPurchaseLimit"] : {df_single["MarginPurchaseLimit"]}\n")
+    
     # 1. 動態融資使用率 (%) = (融資餘額 / 融資限額) * 100
     limit_clean = df_single["MarginPurchaseLimit"].replace(0, np.nan)
     df_single["margin_usage_pct"] = (
@@ -345,6 +347,7 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
     "ShortSaleTodayBalance" in df_single.columns
     and "MarginPurchaseTodayBalance" in df_single.columns
   ):
+    print(f"df_single["MarginPurchaseTodayBalance"]:{df_single["MarginPurchaseTodayBalance"]} df_single["ShortSaleTodayBalance"] : {df_single["ShortSaleTodayBalance"]}\n")
     # 2. 券資比 (%) = (融券餘額 / 融資餘額) * 100
     margin_clean = df_single["MarginPurchaseTodayBalance"].replace(0, np.nan)
     df_single["margin_short_ratio"] = (
