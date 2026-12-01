@@ -327,6 +327,33 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   )
   df["short_diff_shares"] = df["ShortSaleTodayBalance"].diff().fillna(0.0)
 
+  # --- 計算自適應融資使用率與券資比 ---
+  if (
+    "MarginPurchaseTodayBalance" in df_single.columns
+    and "MarginPurchaseLimit" in df_single.columns
+  ):
+    # 1. 動態融資使用率 (%) = (融資餘額 / 融資限額) * 100
+    limit_clean = df_single["MarginPurchaseLimit"].replace(0, np.nan)
+    df_single["margin_usage_pct"] = (
+      df_single["MarginPurchaseTodayBalance"] / limit_clean
+    ) * 100.0
+    df_single["margin_usage_pct"] = (
+      df_single["margin_usage_pct"].ffill().fillna(0.0)
+    )
+
+  if (
+    "ShortSaleTodayBalance" in df_single.columns
+    and "MarginPurchaseTodayBalance" in df_single.columns
+  ):
+    # 2. 券資比 (%) = (融券餘額 / 融資餘額) * 100
+    margin_clean = df_single["MarginPurchaseTodayBalance"].replace(0, np.nan)
+    df_single["margin_short_ratio"] = (
+      df_single["ShortSaleTodayBalance"] / margin_clean
+    ) * 100.0
+    df_single["margin_short_ratio"] = (
+      df_single["margin_short_ratio"].ffill().fillna(0.0)
+    )
+
   # 🌟 新增：全量計算 MACD (12, 26, 9) 指標
   exp1 = df['close'].ewm(span=12, adjust=False).mean()
   exp2 = df['close'].ewm(span=26, adjust=False).mean()
