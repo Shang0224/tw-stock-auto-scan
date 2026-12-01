@@ -471,7 +471,7 @@ def scan_qiantang_strategy_day(
                   
                   # 🌟 融資融券限額與自適應衍生指標 (直接中括號存取，不做任何檢查)
                   f"{prefix}融資限額(張)": safe_lots_from_lots(row_t0["MarginPurchaseLimit"]),
-                  f"{prefix}融券限額(張)": safe_lots_from_lots(row_t0["ShortSaleLimit"]),,
+                  f"{prefix}融券限額(張)": safe_lots_from_lots(row_t0["ShortSaleLimit"]),
                   f"{prefix}融資使用率(%)": round(float(row_t0["margin_usage_pct"]), 2),
                   f"{prefix}融券使用率(%)": round(float(row_t0["short_usage_pct"]), 2),
                   f"{prefix}券資比(%)": round(float(row_t0["margin_short_ratio"]), 2),        
