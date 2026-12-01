@@ -338,49 +338,49 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
       "ShortSaleTodayBalance",
       "ShortSaleLimit",
   ]:
-    if col not in df_single.columns:
-      df_single[col] = np.nan
+    if col not in df.columns:
+      df[col] = np.nan
 
   # 2. 無條件建立 3 大自適應衍生指標 (採用三相邏輯：有資格算%、無資格記 0.0% 放行、缺資料保持 NA)
   # (1) 動態融資使用率 (%)
-  df_single["margin_usage_pct"] = np.where(
-      df_single["MarginPurchaseLimit"] > 0,
+  df["margin_usage_pct"] = np.where(
+      df["MarginPurchaseLimit"] > 0,
       (
-          df_single["MarginPurchaseTodayBalance"]
-          / df_single["MarginPurchaseLimit"]
+          df["MarginPurchaseTodayBalance"]
+          / df["MarginPurchaseLimit"]
       )
       * 100.0,
       np.where(
-          df_single["MarginPurchaseLimit"] == 0, 0.0, np.nan
+          df["MarginPurchaseLimit"] == 0, 0.0, np.nan
       ),  # 無融資資格 = 0.0%
   )
 
   # (2) 動態融券使用率 (%)
-  df_single["short_usage_pct"] = np.where(
-      df_single["ShortSaleLimit"] > 0,
-      (df_single["ShortSaleTodayBalance"] / df_single["ShortSaleLimit"]) * 100.0,
+  df["short_usage_pct"] = np.where(
+      df["ShortSaleLimit"] > 0,
+      (df["ShortSaleTodayBalance"] / df["ShortSaleLimit"]) * 100.0,
       np.where(
-          df_single["ShortSaleLimit"] == 0, 0.0, np.nan
+          df["ShortSaleLimit"] == 0, 0.0, np.nan
       ),  # 無融券資格 = 0.0%
   )
 
   # (3) 券資比 (%)
-  df_single["margin_short_ratio"] = np.where(
-      df_single["MarginPurchaseTodayBalance"] > 0,
+  df["margin_short_ratio"] = np.where(
+      df["MarginPurchaseTodayBalance"] > 0,
       (
-          df_single["ShortSaleTodayBalance"]
-          / df_single["MarginPurchaseTodayBalance"]
+          df["ShortSaleTodayBalance"]
+          / df["MarginPurchaseTodayBalance"]
       )
       * 100.0,
       np.where(
-          df_single["MarginPurchaseTodayBalance"] == 0, 0.0, np.nan
+          df["MarginPurchaseTodayBalance"] == 0, 0.0, np.nan
       ),  # 無融資餘額 = 0.0%
   )
 
   # 3. 除錯印出 (此時 100% 安全，絕對不會再爆 KeyError)
-  print(f"df_single['margin_usage_pct']:\n{df_single['margin_usage_pct']}\n")
+  print(f"df['margin_usage_pct']:\n{df['margin_usage_pct']}\n")
   print(
-      f"df_single['margin_short_ratio']:\n{df_single['margin_short_ratio']}\n"
+      f"df['margin_short_ratio']:\n{df['margin_short_ratio']}\n"
   )
 
   # 🌟 新增：全量計算 MACD (12, 26, 9) 指標
