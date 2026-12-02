@@ -45,6 +45,7 @@ from strategy.qiantang_strategies import (
     st_qiantang_f2_volume_breakout_20261130_v3,
     st_qiantang_f2_volume_breakout_20261130_v4,
     st_qiantang_f2_volume_breakout_20261130_v5,
+    st_qiantang_f2_volume_breakout_20261130_v6,
 
     st_qiantang_f3_after_shakeout,  # 洗盤後
 
@@ -121,6 +122,7 @@ from utils import (
 # 🎛 多方策略測試控制面板 (指定天期區間)
 # =====================================================================
 # 💡 目前僅單獨測試：st_qiantang_f3_after_shakeout_20261001_1
+
 TEST_QIANTANG_STRATEGY = [
     #st_qiantang_f1_spt_growth,      # F1: 筆張現形
     #st_qiantang_f1_spt_growth_20261125, #雙軌策略, 修改為delay_days方式執行雙軌策略
@@ -135,12 +137,13 @@ TEST_QIANTANG_STRATEGY = [
 
 
     #出量上輕目前值得參考的策略
-    st_qiantang_f2_volume_breakout, # F2: 出量上輕
-    st_qiantang_f2_volume_breakout_1128, #從st_qiantang_f2_volume_breakout重新優化T-2, 刪除CAT 3股
-    st_qiantang_f2_volume_breakout_20261130, #依照Gemini的實戰判斷決策樹總結開發的新策略
+    #st_qiantang_f2_volume_breakout, # F2: 出量上輕
+    #st_qiantang_f2_volume_breakout_1128, #從st_qiantang_f2_volume_breakout重新優化T-2, 刪除CAT 3股
+    #st_qiantang_f2_volume_breakout_20261130, #依照Gemini的實戰判斷決策樹總結開發的新策略
     st_qiantang_f2_volume_breakout_20261130_v3,
     st_qiantang_f2_volume_breakout_20261130_v4,
     st_qiantang_f2_volume_breakout_20261130_v5,
+    st_qiantang_f2_volume_breakout_20261130_v6,
     
     
     #st_qiantang_f2_volume_breakout_1127, #優化T-2, 刪除CAT 3股, 失敗
@@ -246,9 +249,9 @@ STOCK_MODE = "csv"
 #STOCK_INPUT = "data/TestData/qiantang_ICDesign_hot.csv"
 #STOCK_INPUT = os.getenv("STOCK_FILES", "data/MID100.csv")
 #STOCK_INPUT = "data/TestData/qiantang_mid100_hot.csv"
-STOCK_INPUT = "data/ICDesignList.csv,data/MID100.csv,data/TW50.csv"
+#STOCK_INPUT = "data/ICDesignList.csv,data/MID100.csv,data/TW50.csv"
 #STOCK_INPUT = "data/TW50.csv"
-#STOCK_INPUT = "data/MID100.csv"
+STOCK_INPUT = "data/MID100.csv"
 #STOCK_INPUT = "data/ICDesignList.csv"
 
 
