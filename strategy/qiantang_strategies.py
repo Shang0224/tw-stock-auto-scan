@@ -102,7 +102,260 @@ def is_valid(val):
 # =====================================================================
 # F1. 筆張現形
 # =====================================================================
+def st_qiantang_f1_spt_growth_20261202(
+    df_single: pd.DataFrame,
+    profile: dict = None,
+    verbose: bool = DEBUG_VERBOSE,
+    market_info: dict = None,         # 當日大盤秒查資料字典
+) -> tuple[bool, dict]:
+    """
+    ===========================================================================
+    【F1_筆張現形 - 20261202 雙軌自適應 T+1/T+2 動能與雙鎖碼旗艦版】
 
+    一、 策略修訂與升級重點：
+    1. 本策略修訂自 st_qiantang_f1_spt_growth_20261125。
+    2. 導入【T+1 與 T+2 自適應動能右側 Confirmation 雙通道】：
+       - 通道 1 (T+1 強勢強攻模式)：若 T+1 收盤突破 T0 最高價 (close_t1 > max_t0) 且收紅 K，
+         代表主力強攻意圖強烈，認定在 T+1 提前建倉進場 (active_delay_days = 1)。
+       - 通道 2 (T+2 洗盤甩轎復甦模式)：若 T+1 甩轎，要求 T+1 與 T+2 盤中最低價均守住 T0 輕鬆線
+         (min_t1 >= easy_t0 且 min_t2 >= easy_t0)，且 T+2 當日轉強收紅 K，認定在 T+2 洗盤完成進場 (active_delay_days = 2)。
+    3. 第一軌 (距52W高點 >= -15%) 新增「年線斜率升速 ma240_slope >= 0.025」與「實體長紅 K (上影<=25%, 實體>=50%)」。
+    4. 第二軌 (距52W高點 < -15%) 堅持下限開放原則，新增「主力>0 且 外資>0」雙鎖碼與「MACD 柱狀體 osc >= 0.0」。
+
+    二、 開發規範 (100% 對齊《策略程式開發規範.docx》)：
+    1. 純英文欄位中括號直接存取，零靜默補值，缺失即由 Python 原生拋出 KeyError 例外。
+    2. 內部計算封裝於 _check_f1_base_signal，不執行 print()；Console Log 統一由主函數主導。
+    ===========================================================================
+    """
+    func_name = sys._getframe().f_code.co_name
+
+    # 0. 大盤趨勢風控檢查
+    if not check_market_risk(market_info, check_market_trend, func_name, verbose=verbose, filter_key="taiex_EMA60"):
+        return False, {}
+
+    profile = profile or {}
+
+    # 1. 歷史 K 線筆數驗證 (配合 T+2 通道，資料長度需 >= 62 筆)
+    if len(df_single) < 62:
+        if verbose:
+            print(f"❌ [{func_name}] K線資料筆數不足 62 筆")
+        return False, {}
+
+    # 時間軸軸線定位：
+    # row_t2 (df_single.iloc[-1]) : T+2 當日
+    # row_t1 (df_single.iloc[-2]) : T+1 日
+    # row_t0 (df_single.iloc[-3]) : Tbase (T0 發動日)
+    row_t2 = df_single.iloc[-1]
+    row_t1 = df_single.iloc[-2]
+    row_t0 = df_single.iloc[-3]
+    df_past_t0 = df_single.iloc[:-2]  # T0 及其之前之歷史數據切片
+
+    # -------------------------------------------------------------------------
+    # 內嵌私有輔助函式：專責計算發動日 T0 之基礎與雙軌過濾訊號 (純數據運算)
+    # -------------------------------------------------------------------------
+    def _check_f1_base_signal(df_past_data: pd.DataFrame, target_row: pd.Series) -> tuple[bool, dict]:
+        if len(df_past_data) < 60:
+            return False, {}
+
+        close_t0 = float(target_row["close"])
+        easy_t0 = float(target_row["easy_line"])
+        vol_t0 = float(target_row["Trading_Volume"])
+        spt_t0 = float(target_row["shares_per_trans"])
+
+        spt_1 = float(df_past_data["shares_per_trans"].iloc[-1])
+        spt_2 = float(df_past_data["shares_per_trans"].iloc[-2])
+
+        ma60_t0 = float(target_row["MA60"])
+        ma60_slope_t0 = float(target_row["ma60_slope"])
+        ma240_t0 = float(target_row["MA240"])
+        ma240_slope_t0 = float(target_row["ma240_slope"])
+        vol_ma5_prior = float(target_row["vol_ma5_prior"])
+
+        spt_series_5 = df_past_data["shares_per_trans"].iloc[-5:]
+        spt_ma5_prior = float(spt_series_5.mean())
+
+        easy_slope_t0 = float(target_row["easy_line_slope"])
+        dist_52w_high_t0 = float(target_row["dist_to_52w_high_pct"])
+        consolidation_days_t0 = int(target_row["base_consolidation_days"])
+        osc_t0 = float(target_row["osc"])
+
+        main_5d_lots = float(target_row["major_5d_shares_sum"]) / 1000.0
+        trust_5d_lots = float(target_row["trust_5d_shares_sum"]) / 1000.0
+        foreign_5d_lots = float(target_row["foreign_5d_shares_sum"]) / 1000.0
+
+        upper_shadow_t0 = float(target_row["upper_shadow_ratio"])
+        body_ratio_t0 = float(target_row["body_ratio"])
+        max_t0 = float(target_row["max"])
+
+        turnover_amount = vol_t0 * close_t0
+
+        # T0 基礎 F1 發動門檻
+        bias = close_t0 / easy_t0
+        cond1_easy_ok = (1.0 < bias <= 1.08)
+        cond2_spt_growing = (spt_t0 > spt_1 > spt_2)
+        cond3_spt_surge = (spt_t0 >= spt_ma5_prior * 1.15)
+        cond4_vol_boost = (vol_t0 >= vol_ma5_prior * 1.3) and (turnover_amount >= 10_000_000)
+        cond5_ma60_ok = (close_t0 >= ma60_t0)
+
+        base_f1_hit = cond1_easy_ok and cond2_spt_growing and cond3_spt_surge and cond4_vol_boost and cond5_ma60_ok
+
+        if not base_f1_hit:
+            return False, {}
+
+        # 雙軌獨立過濾閘門
+        is_track1 = (dist_52w_high_t0 >= -15.0)
+
+        if is_track1:
+            # 第一軌 (強勢高位突破): 年線斜率升速 >= 0.025 + 實體長紅 K (上影<=25%, 實體>=50%)
+            cond_t1_chip_ok = (main_5d_lots >= 0.0) and (trust_5d_lots >= 100.0)
+            cond_t1_kbar_ok = (upper_shadow_t0 <= 25.0) and (body_ratio_t0 >= 50.0)
+            cond_t1_ma240_slope_ok = (ma240_slope_t0 >= 0.025)
+            cond_t1_easy_slope_ok = (easy_slope_t0 >= 0.02)
+
+            is_track_pass = cond_t1_chip_ok and cond_t1_kbar_ok and cond_t1_ma240_slope_ok and cond_t1_easy_slope_ok
+            track_label = "第一軌 (強勢高位突破)"
+        else:
+            # 第二軌 (低位打底轉折): 法人雙鎖碼 (主力>0 且 外資>0) + MACD柱狀體 >= 0.0 (下限開放)
+            cond_t2_base_ok = (consolidation_days_t0 >= 30)
+            cond_t2_easy_slope_ok = (easy_slope_t0 >= 0.02)
+            cond_t2_chip_ok = (main_5d_lots > 0.0) and (foreign_5d_lots > 0.0)
+            cond_t2_osc_ok = (osc_t0 >= 0.0)
+            cond_t2_ma60_slope_ok = (ma60_slope_t0 >= -0.05)
+
+            is_track_pass = (
+                cond_t2_base_ok
+                and cond_t2_easy_slope_ok
+                and cond_t2_chip_ok
+                and cond_t2_osc_ok
+                and cond_t2_ma60_slope_ok
+            )
+            track_label = "第二軌 (低位打底轉折)"
+
+        tbase_hit = base_f1_hit and is_track_pass
+
+        metrics = {
+            "close_t0": close_t0,
+            "easy_t0": easy_t0,
+            "max_t0": max_t0,
+            "vol_t0": vol_t0,
+            "vol_ma5_prior": vol_ma5_prior,
+            "spt_t0": spt_t0,
+            "spt_1": spt_1,
+            "spt_2": spt_2,
+            "spt_ma5_prior": spt_ma5_prior,
+            "ma60_t0": ma60_t0,
+            "ma240_slope_t0": ma240_slope_t0,
+            "easy_slope_t0": easy_slope_t0,
+            "dist_52w_high_t0": dist_52w_high_t0,
+            "consolidation_days_t0": consolidation_days_t0,
+            "osc_t0": osc_t0,
+            "main_5d_lots": main_5d_lots,
+            "trust_5d_lots": trust_5d_lots,
+            "foreign_5d_lots": foreign_5d_lots,
+            "upper_shadow_t0": upper_shadow_t0,
+            "body_ratio_t0": body_ratio_t0,
+            "is_track1": is_track1,
+            "track_label": track_label,
+            "tbase_hit": tbase_hit,
+        }
+
+        return tbase_hit, metrics
+
+    # 2. 進行 T0 發動日 Base 訊號判定
+    tbase_hit, bm = _check_f1_base_signal(df_past_data=df_past_t0, target_row=row_t0)
+    if not tbase_hit:
+        return False, {}
+
+    # 3. 自適應右側 Confirmation 雙通道驗證 (T+1 vs T+2)
+    close_t0 = bm["close_t0"]
+    easy_t0 = bm["easy_t0"]
+    max_t0 = bm["max_t0"]
+
+    close_t1 = float(row_t1["close"])
+    open_t1 = float(row_t1["open"])
+    min_t1 = float(row_t1["min"])
+
+    close_t2 = float(row_t2["close"])
+    open_t2 = float(row_t2["open"])
+    min_t2 = float(row_t2["min"])
+
+    active_delay_days = 0
+    channel_name = ""
+    is_hit = False
+    buy_price = 0.0
+
+    # 通道 1: T+1 強勢強攻通道 (delay_days = 1)
+    # 判定：T+1 收盤突破 T0 最高價 且 T+1 收紅 K
+    cond_t1_attack = (close_t1 > max_t0) and (close_t1 > open_t1)
+    if cond_t1_attack:
+        is_hit = True
+        active_delay_days = 1
+        channel_name = "T+1強勢強攻通道"
+        buy_price = close_t1
+
+    # 通道 2: T+2 洗盤甩轎復甦通道 (delay_days = 2)
+    # 判定：若 T+1 未強攻，要求 T+1 與 T+2 盤中最低價均守住 T0 輕鬆線，且 T+2 收紅轉強
+    if not is_hit:
+        cond_t2_shakeout = (
+            (min_t1 >= easy_t0)
+            and (min_t2 >= easy_t0)
+            and (close_t2 > open_t2)
+            and (close_t2 >= close_t0)
+        )
+        if cond_t2_shakeout:
+            is_hit = True
+            active_delay_days = 2
+            channel_name = "T+2洗盤甩轎通道"
+            buy_price = close_t2
+
+    if not is_hit:
+        return False, {}
+
+    # 4. 控制台 Console Log 輸出 (verbose=True)
+    if verbose:
+        stock_id_str = str(row_t0["stock_id"])
+        date_t0_str = str(row_t0["date"])
+        date_buy_str = str(row_t1["date"]) if active_delay_days == 1 else str(row_t2["date"])
+        active_track = bm["track_label"]
+
+        confirm_ret = (buy_price - close_t0) / close_t0 * 100.0
+
+        print("\n" + "=" * 70)
+        print(f"🔔 [{func_name}] 股票: {stock_id_str} | T0發動日: {date_t0_str} ➔ 買進日: {date_buy_str} ({channel_name})")
+        print(f"  [✓] 雙軌通道: 【{active_track}】 | 自適應 Delay Days: {active_delay_days} 天")
+        print(f"  [✓] T0起脹價: ${close_t0:.2f} ➔ 實體買進價: ${buy_price:.2f} (戰術溢價: {confirm_ret:+.2f}%)")
+        print(f"🎯 最終觸發結果: 🔥 [觸發 F1_20261202 雙通道自適應旗艦策略]")
+        print("=" * 70 + "\n")
+
+    # 5. 回傳標準 make_info 字典
+    stop_loss_price = round(buy_price * 0.90, 2)
+    info = make_info(
+        strategy_name=func_name,
+        position="10% (標準倉位)",
+        stop_loss=f"{stop_loss_price:.2f} 元 (-10.0% 硬停損)",
+        advice=(
+            f"通過 F1 20261202 策略 ({bm['track_label']}) 於 {channel_name} 觸發。"
+            f"T0 起脹價 ${close_t0:.2f}，於 T+{active_delay_days} 以 ${buy_price:.2f} 完成自適應動能確認。"
+            f"請設定 {stop_loss_price:.2f} 元 (-10.0%) 硬停損單卡位。"
+        ),
+        doc_ref="F1_筆張現形_20261202雙通道自適應旗艦版",
+        觸發價格=close_t0,
+        買進價格=buy_price,
+        通關軌道=bm["track_label"],
+        觸發通道=channel_name,
+        delay_days=active_delay_days,
+        距52W高點=f"{bm['dist_52w_high_t0']:.2f}%",
+        打底沉澱天數=f"{bm['consolidation_days_t0']}天",
+        主力5日累計買超=f"{bm['main_5d_lots']:,.0f}張",
+        投信5日累計買超=f"{bm['trust_5d_lots']:,.0f}張",
+        外資5日累計買超=f"{bm['foreign_5d_lots']:,.0f}張",
+        輕鬆線OLS斜率=f"{bm['easy_slope_t0']:.4f}",
+        年線斜率=f"{bm['ma240_slope_t0']:.4f}",
+        MACD柱狀體=f"{bm['osc_t0']:.4f}",
+    )
+
+    return True, info
+    
 def st_qiantang_f1_spt_growth_20261125_tbase3_v2(
     df_single: pd.DataFrame,
     profile: dict = None,
