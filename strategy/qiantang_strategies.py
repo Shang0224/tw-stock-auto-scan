@@ -185,7 +185,7 @@ def st_qiantang_f1_spt_growth_20261202_1(
         ma60_tbase = float(target_row["MA60"])
         vol_ma5_prior = float(target_row["vol_ma5_prior"])    # 前 5 日歷史均量 (排除當日 T0)
         vol_ma20_prior = float(target_row["vol_ma20_prior"])  # 前 20 日歷史均量 (排除當日 T0)
-        vol_ma5_slope_pct = float(target_row["vol_ma5_slope_prior_pct"])  # 前 5 日均量斜率 (%/日)
+        vol_ma5_slope_prior_pct = float(target_row["vol_ma5_slope_prior_pct"])  # 前 5 日均量斜率 (%/日)
 
         # 讀取 FinMind 原生當日週轉率 (%) 欄位
         turnover_rate_tbase = float(target_row["Trading_turnover"])
@@ -231,7 +231,7 @@ def st_qiantang_f1_spt_growth_20261202_1(
         # 步驟 B: 全局過熱防線 (排除發動前早已爆量熱絡對倒之拉高倒貨陷阱)
         # ---------------------------------------------------------------------
         # 條件: MA5/MA20 均量比 <= 1.50 且 前 5 日均量斜率 <= 20.0%/日
-        cond_global_overheat_excl = (ma5_ma20_vol_ratio <= 1.50) and (vol_ma5_slope_pct <= 20.0)
+        cond_global_overheat_excl = (ma5_ma20_vol_ratio <= 1.50) and (vol_ma5_slope_prior_pct <= 20.0)
 
         if not cond_global_overheat_excl:
             return False, {}
@@ -250,7 +250,7 @@ def st_qiantang_f1_spt_growth_20261202_1(
             # 4. 主力與投信籌碼鎖碼: 主力 5 日累計 >= 0 且 投信 5 日累計 >= 100 張
             # 5. 輕鬆線 OLS 斜率 >= 0.02
             # -----------------------------------------------------------------
-            cond_t1_concave_vol = (vol_ma5_slope_pct <= -5.0) and (ma5_ma20_vol_ratio <= 0.85)
+            cond_t1_concave_vol = (vol_ma5_slope_prior_pct  <= -5.0) and (ma5_ma20_vol_ratio <= 0.85)
             cond_t1_vol_boost_ok = (1.5 <= vol_boost_ratio <= 3.0)
             cond_t1_chip_ok = (main_5d_lots >= 0.0) and (trust_5d_lots >= 100.0)
             cond_t1_easy_slope_ok = (easy_slope_tbase >= 0.02)
