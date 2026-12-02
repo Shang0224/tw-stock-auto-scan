@@ -185,7 +185,7 @@ def st_qiantang_f1_spt_growth_20261202_1(
         ma60_tbase = float(target_row["MA60"])
         vol_ma5_prior = float(target_row["vol_ma5_prior"])    # 前 5 日歷史均量 (排除當日 T0)
         vol_ma20_prior = float(target_row["vol_ma20_prior"])  # 前 20 日歷史均量 (排除當日 T0)
-        vol_ma5_slope_pct = float(target_row["vol_ma5_slope_pct"])  # 前 5 日均量斜率 (%/日)
+        vol_ma5_slope_pct = float(target_row["vol_ma5_slope_prior_pct"])  # 前 5 日均量斜率 (%/日)
 
         # 讀取 FinMind 原生當日週轉率 (%) 欄位
         turnover_rate_tbase = float(target_row["Trading_turnover"])
