@@ -148,7 +148,7 @@ def st_qiantang_f1_spt_growth_20261202(
     row_t2 = df_single.iloc[-1]
     row_t1 = df_single.iloc[-2]
     row_t0 = df_single.iloc[-3]
-    df_past_t0 = df_single.iloc[:-2]  # T0 及其之前之歷史數據切片
+    df_past_t0 = df_single.iloc[:-3]  # T0 及其之前之歷史數據切片
 
     # -------------------------------------------------------------------------
     # 內嵌私有輔助函式：專責計算發動日 T0 之基礎與雙軌過濾訊號 (純數據運算)
