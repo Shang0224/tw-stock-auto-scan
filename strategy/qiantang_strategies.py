@@ -1705,7 +1705,7 @@ def st_qiantang_f2_volume_breakout_20261130_v6(
 ===========================================================================
 """
     func_name = sys._getframe().f_code.co_name
-
+   
     # 0. 大盤趨勢風控條件檢測 (對齊大盤 EMA60 濾網)
     if not check_market_risk(
         market_info,
@@ -1918,6 +1918,12 @@ def st_qiantang_f2_volume_breakout_20261130_v6(
     d1_row = df_single.iloc[-2]
     d2_row = df_single.iloc[-3]
 
+    if 'MID100' not in str(today_row['category']).strip():
+        if verbose:
+            print(f"    {func_name}  [✕] 🛑 為{(today_row['category']).strip()}股票, 非MID100 ➔ 直接中斷策略。")
+            
+        return False, {}
+
     # --- 通道 1: T-1 強勢攻擊模式 (delay_days = 1) ---
     t1_base_hit, t1_m = _check_f2_base_signal(-2)
     is_t1_hit = False
@@ -2072,7 +2078,7 @@ def st_qiantang_f2_volume_breakout_20261130_v5(
 3. 控制台 Log 統一由主函數主導，呼叫 make_info 工廠函式封裝資訊。
 ===========================================================================
 """
-    func_name = sys._getframe().f_code.co_name
+    func_name = sys._getframe().f_code.co_name  
 
     # 0. 大盤趨勢風控條件檢測 (對齊大盤 EMA60 濾網)
     if not check_market_risk(
@@ -2275,6 +2281,12 @@ def st_qiantang_f2_volume_breakout_20261130_v5(
     today_row = df_single.iloc[-1]
     d1_row = df_single.iloc[-2]
     d2_row = df_single.iloc[-3]
+
+    if 'MID100' not in str(today_row['category']).strip():
+        if verbose:
+            print(f"    {func_name}  [✕] 🛑 為{(today_row['category']).strip()}股票, 非MID100 ➔ 直接中斷策略。")
+            
+        return False, {}
 
     # --- 通道 1: T-1 強勢攻擊模式 (delay_days = 1) ---
     t1_base_hit, t1_m = _check_f2_base_signal(-2)
