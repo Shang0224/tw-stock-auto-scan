@@ -293,7 +293,7 @@ def st_qiantang_f1_spt_growth_20261202_1(
             "vol_tbase": vol_tbase,
             "vol_ma5_prior": vol_ma5_prior,
             "vol_ma20_prior": vol_ma20_prior,
-            "vol_ma5_slope_pct": vol_ma5_slope_pct,
+            "vol_ma5_slope_prior_pct": vol_ma5_slope_prior_pct,
             "vol_boost_ratio": vol_boost_ratio,
             "ma5_ma20_vol_ratio": ma5_ma20_vol_ratio,
             "turnover_rate_tbase": turnover_rate_tbase,
@@ -354,7 +354,7 @@ def st_qiantang_f1_spt_growth_20261202_1(
         print(f"  [✓] 3. 均張突破前5日均值 : {bm['spt_tbase']:.2f} vs 前5日均值:{bm['spt_ma5_prior']:.2f}")
         print(f"  [✓] 4. 量能突破前5日(排除當日) : {bm['vol_boost_ratio']:.2f}倍 (成交量:{vol_lots:,.0f}張 vs 前5日均量:{vol_ma5_lots:,.0f}張)")
         print(f"  [✓] 5. 收盤價站上季線 MA60 : Close=${close_tbase:.2f} vs MA60:${bm['ma60_tbase']:.2f}")
-        print(f"  [✓] 6. 全局過熱防線過濾 : MA5/MA20均量比={bm['ma5_ma20_vol_ratio']:.2f}x (<=1.50), 前5日均量斜率={bm['vol_ma5_slope_pct']:.2f}% (<=20.0%)")
+        print(f"  [✓] 6. 全局過熱防線過濾 : MA5/MA20均量比={bm['ma5_ma20_vol_ratio']:.2f}x (<=1.50), 前5日均量斜率={bm['vol_ma5_slope_prior_pct']:.2f}% (<=20.0%)")
         print(f"  [預設] 7. 雙軌相對量能管道 ➔ 【{active_track}】 (距52W高點: {bm['dist_52w_high_tbase']:.2f}%)")
         if bm["is_track1"]:
             print(f"       ├─ 凹洞量極致急縮 : 前5日均量斜率={bm['vol_ma5_slope_pct']:.2f}% (<=-5.0%), MA5/MA20比={bm['ma5_ma20_vol_ratio']:.2f}x (<=0.85)")
