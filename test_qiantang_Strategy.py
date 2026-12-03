@@ -488,6 +488,7 @@ def scan_qiantang_strategy_day(
                   
                   # 均線與動能特徵
                   f"{prefix}單筆均張(SPT)": round(float(row_t0.get("shares_per_trans")), 2),
+                  f"{prefix}周轉率(%)": round(float(row_t0.get("Trading_turnover")), 2),
                   f"{prefix}前5日均量(張)": int(round(float(row_t0.get("vol_ma5_prior")) / 1000.0)),
                   f"{prefix}前20日均量(張)": int(round(float(row_t0.get("vol_ma20_prior")) / 1000.0)),
                   f"{prefix}前5日均量斜率(%/日)": round(float(row_t0.get("vol_ma5_slope_prior_pct")), 2),
