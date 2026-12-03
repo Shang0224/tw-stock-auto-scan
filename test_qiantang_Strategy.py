@@ -443,7 +443,7 @@ def scan_qiantang_strategy_day(
                     "大盤位階": ("大盤>MA60" if (m_close > 0 and m_ma60 > 0 and m_close > m_ma60) else "大盤<=MA60"),
                     "大盤當日漲跌幅(%)": round(float(market_info.get("taiex_change_pct")), 2),
                     "大盤EMA60斜率(5日差值/OLS)": round(float(market_info.get("taiex_EMA60_slope")), 4),
-                    "大盤EMA60月乖離率(%)": round(float(market_info.get("taiex_ema60_bias_pct")), 2),
+                    "大盤EMA60乖離率(%)": round(float(market_info.get("taiex_ema60_bias_pct")), 2),
                     "大盤月線乖離率(%)": round(float(market_info.get("taiex_ma20_bias_pct")), 2),
                     "大盤季線乖離率(%)": round(float(market_info.get("taiex_ma60_bias_pct")), 2),
                     "大盤年線乖離率(%)": round(float(market_info.get("taiex_ma240_bias_pct")), 2),
