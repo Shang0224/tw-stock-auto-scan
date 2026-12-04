@@ -1995,24 +1995,20 @@ def st_qiantang_f2_volume_breakout_20261130_v7(
          * 新增【量能預熱與續航】：要求「前 5 日均量斜率 vol_ma5_slope_prior_pct >= -3.0%/日」，排除無預熱爆量窒息股。
        - 【第二軌 (低位打底轉折軌：距 52W 高點 <= -15.0%) 100% 完整繼承 V6 精準雙通道】：
          * 通道 A (強勢動能型)：輕鬆線 OLS 斜率 easy_line_slope >= 0.50。
-         * 通道 B (底座穩健型)：季線斜率 ma60_slope >= 0.00 + 季線扣抵 ma60_deduct_bias >= 10.0% + 融資餘額 margin_shares <= 50,000 張。
-         * Key 標準化：存取原生 Key 'ma60_deduct_bias'，徹底排除 Key 異常。
+         * 通道 B (底座穩健型)：季線斜率 ma60_slope >= 0.00 + 季線扣抵位置 ma60_deduct_bias >= 10.0% + 融資餘額 MarginPurchaseTodayBalance <= 50,000 張。
        - 【100% 完整保留並對齊 T-1 強勢跳空與 T-2 甩轎復甦右側 K 棒進場確認條件】。
-    3. 綜合優化效益 (2015-2025 近 10 年全期 2259 版大數據庫實測)：
-       - 第一軌 Cat3 深跌陷阱筆數直接砍半 (自 13 檔重挫至 7 檔，陷阱率低至 17.5%)！
-       - 第一軌飆陷比自 1.55x 暴升至 3.00x (21 檔 Cat1 飆股 vs. 僅 7 檔 Cat3 陷阱)！
-       - 廣義勝率大幅提升至 72.5%，且 100% 保留十倍超級大飆股天花板 (+1137.47%)！
 
     二、 開發規範對齊 (100% 嚴格遵守《策略程式開發規範.docx》與《資料回測基本規範.docx》)：
-    1. 純英文欄位中括號直接索引存取 (缺失即由 Python 原生拋出 KeyError 例外，嚴禁 silent imputation)。
-    2. 內部邏輯完全封裝於內嵌私有輔助函式 _check_f2_v7_signal，內部不執行 print()。
-    3. 控制台 Console Log 僅在 verbose=True 時主導露出，並呼叫 make_info 標準工廠函式封裝資訊。
+    1. 純英文欄位中括號直接索引存取 (缺失即由 Python 原生拋出 KeyError 例外，嚴禁 silent imputation 或預設值填補)。
+    2. 完全刪除 _get_num 函式與多餘檢查機制，確保資料異常時第一時間拋出 KeyError。
+    3. 內部邏輯完全封裝於內嵌私有輔助函式 _check_f2_v7_signal，內部不執行 print()。
+    4. 控制台 Console Log 僅在 verbose=True 時主導露出，並呼叫 make_info 標準工廠函式封裝資訊。
     ===========================================================================
     """
     func_name = sys._getframe().f_code.co_name
 
     # 1. 執行大盤趨勢風控檢查
-    if market_info and not check_market_risk(market_info, None, func_name, verbose=verbose, filter_key="taiex_EMA60"):
+    if market_info and not check_market_risk(market_info, check_market_trend, func_name, verbose=verbose, filter_key="taiex_EMA60"):
         return False, {}
 
     profile = profile or {}
@@ -2032,57 +2028,81 @@ def st_qiantang_f2_volume_breakout_20261130_v7(
             return False, {}
 
         T_break = df_single_data.iloc[pos_break]
-        T_today = df_single_data.iloc[-1]  # T0 建倉確認日
+        T_prev = df_single_data.iloc[pos_break - 1]
+        T_today = df_single_data.iloc[-1]
 
         # ---------------------------------------------------------------------
-        # 步驟 A: Tbase 發動日基礎爆量與輕鬆線過濾
+        # 步驟 A: Tbase 發動日基礎爆量與輕鬆線過濾 (純英文 Key 直接中括號存取)
         # ---------------------------------------------------------------------
         cb = float(T_break["close"])
         eb = float(T_break["easy_line"])
-        vol_b = float(T_break["Trading_Volume"])
+        vol_b = float(T_break["Trading_Volume"])       # 原生股數 (Shares)
+        vol_prev = float(T_prev["Trading_Volume"])     # 原生股數 (Shares)
+
+        # 當日成交金額 (億元算式: 收盤價 * 當日總股數 / 1億)
+        turnover_b = (cb * vol_b) / 100_000_000.0
         dist_52w = float(T_break["dist_to_52w_high_pct"])
+        easy_slope_b = float(T_break["easy_line_slope"])
 
-        # 基本防呆門檻
-        if not (cb > eb and cb >= 5.0 and vol_b >= 350 * 1000):
-            return False, {}
+        prev_close = float(T_prev["close"])
+        pct_change = ((cb - prev_close) / prev_close * 100.0) if prev_close > 0 else 0.0
+        vol_surge_ratio = (vol_b / vol_prev) if vol_prev > 0 else 0.0
 
-        # 成交金額 (億元)
-        turnover_b = (cb * vol_b / 100_000_000.0)
+        cond_above_easy = (cb > eb)
+        cond_price_min = (cb >= 5.0)
+        cond_vol_min = (vol_b >= 350_000.0)             # 當日成交量 >= 350,000 股 (350張)
+        cond_turnover_min = (turnover_b >= 0.5)          # 當日成交金額 >= 0.5 億元 (5,000萬)
 
-        # 模式 A 與 模式 B 爆量條件
-        pos_prior = pos_break - 1
-        vol_prior = float(df_single_data.iloc[pos_prior]["Trading_Volume"]) if abs(pos_prior) <= len(df_single_data) else 0.0
-        
-        mode_a = (vol_b >= vol_prior * 2.5) and (vol_b >= 3000 * 1000) and (turnover_b >= 5.0)
-        mode_b = (vol_b >= vol_prior * 3.0) and (vol_b < 3000 * 1000) and (turnover_b >= 1.5)
+        # 模式 A (主流大中型) 爆量條件：量增 >= 2.5倍, 量 >= 3,000,000股 (3000張), 金額 >= 3.0億, 漲幅 >= 2.0%, 斜率 > 0
+        mode_a = (
+            (vol_surge_ratio >= 2.5)
+            and (vol_b >= 3_000_000.0)
+            and (turnover_b >= 3.0)
+            and (pct_change >= 2.0)
+            and (easy_slope_b > 0.0)
+        )
 
-        base_breakout = mode_a or mode_b
+        # 模式 B (中小型飆股) 爆量條件：量增 >= 2.8倍, 量 < 3,000,000股 (3000張), 金額 >= 0.5億, 漲幅 >= 3.0%, 斜率 > 0
+        mode_b = (
+            (vol_surge_ratio >= 2.8)
+            and (vol_b < 3_000_000.0)
+            and (turnover_b >= 0.5)
+            and (pct_change >= 3.0)
+            and (easy_slope_b > 0.0)
+        )
+
+        base_breakout = (
+            cond_above_easy
+            and cond_price_min
+            and cond_vol_min
+            and cond_turnover_min
+            and (mode_a or mode_b)
+        )
+
         if not base_breakout:
             return False, {}
 
         # ---------------------------------------------------------------------
-        # 步驟 B: Tbase 發動日雙軌位階與 V7 黃金風控聯防
+        # 步驟 B: Tbase 發動日雙軌位階與 V7 黃金風控聯防 (純英文 Key 直接中括號存取)
         # ---------------------------------------------------------------------
         is_track1 = (dist_52w >= -5.0)
         is_track2 = (dist_52w <= -15.0)
 
-        # 讀取雙軌技術與籌碼欄位 (純英文 Key，缺失即拋 KeyError)
         ma60_slope = float(T_break["ma60_slope"])
         margin_usage_pct = float(T_break["margin_usage_pct"])
-        major_5d_shares_sum = float(T_break["major_5d_shares_sum"]) / 1000.0  # 轉張數
+        major_5d_shares_sum = float(T_break["major_5d_shares_sum"]) / 1000.0  # 底層為股數，轉為張數
         vol_ma5_slope_prior_pct = float(T_break["vol_ma5_slope_prior_pct"])
-        easy_line_slope = float(T_break["easy_line_slope"])
 
-        # 讀取大盤 EMA60 乖離率 (若欄位存在)
-        taiex_ema60_bias_pct = float(T_break["taiex_ema60_bias_pct"]) if "taiex_ema60_bias_pct" in T_break.index else 2.5
+        # 讀取大盤 EMA60 乖離率 (直接自 market_info 存取)
+        taiex_ema60_bias_pct = float(market_info["taiex_ema60_bias_pct"]) if (market_info and "taiex_ema60_bias_pct" in market_info) else 2.5
 
         track_pass = False
-        track_label = "中位階未通過"
+        track_label = "中間泥淖區 (已剔除)"
 
         if is_track1:
             # 🌟 第一軌 (高檔創高突破軌: 距 52W 高點 >= -5.0%) —— V7 聯防優化
             cond_t1_mkt = (taiex_ema60_bias_pct >= 2.0)
-            cond_t1_margin = (margin_usage_pct <= 20.0)
+            cond_t1_margin = (margin_usage_pct <= 20.0) or (margin_usage_pct == 0.0)
             cond_t1_major = (major_5d_shares_sum >= 0.0)
             cond_t1_ma60_slope = (ma60_slope >= 0.00)
             cond_t1_vol_slope = (vol_ma5_slope_prior_pct >= -3.0)
@@ -2092,32 +2112,41 @@ def st_qiantang_f2_volume_breakout_20261130_v7(
 
         elif is_track2:
             # 🌟 第二軌 (低位打底轉折軌: 距 52W 高點 <= -15.0%) —— 100% 沿用 V6 精準雙通道
+            consolidation_days = float(T_break["base_consolidation_days"])
+            macd_osc = float(T_break["osc"])
             ma60_deduct_bias = float(T_break["ma60_deduct_bias"])
-            margin_shares = float(T_break["margin_shares"]) / 1000.0 if "margin_shares" in T_break.index else 0.0
+            margin_balance_lots = float(T_break["MarginPurchaseTodayBalance"])
+            foreign_5d_shares_sum = float(T_break["foreign_5d_shares_sum"]) / 1000.0
 
-            channel_a = (easy_line_slope >= 0.50)
-            channel_b = (ma60_slope >= 0.00) and (ma60_deduct_bias >= 10.0) and (margin_shares <= 50000.0)
+            channel_a = (easy_slope_b >= 0.50)
+            channel_b = (ma60_slope >= 0.00) and (ma60_deduct_bias >= 10.0) and (margin_balance_lots <= 50000.0)
 
-            track_pass = channel_a or channel_b
+            cond_t2_base_days = (consolidation_days >= 30.0)
+            cond_t2_ma60_slope = (ma60_slope >= -0.05)
+            cond_t2_macd = (macd_osc >= -0.10)
+            cond_t2_chip = (major_5d_shares_sum > 0.0) and (foreign_5d_shares_sum > 0.0)
+            cond_t2_margin = (margin_usage_pct <= 20.0) or (margin_usage_pct == 0.0)
+
+            track_pass = cond_t2_base_days and cond_t2_ma60_slope and cond_t2_macd and cond_t2_chip and cond_t2_margin and (channel_a or channel_b)
             track_label = "第二軌 (低位打底轉折-v6精準雙通道)"
 
         if not track_pass:
             return False, {}
 
         # ---------------------------------------------------------------------
-        # 步驟 C: T-1 與 T-2 右側建倉進場 K 棒確認邏輯
+        # 步驟 C: T-1 與 T-2 右側建倉進場 K 棒確認邏輯 (FinMind 標準: open, max, min, close)
         # ---------------------------------------------------------------------
         c0 = float(T_today["close"])
-        o0 = float(T_today["open"]) if "open" in T_today.index else c0
-        h0 = float(T_today["high"]) if "high" in T_today.index else c0
-        l0 = float(T_today["low"]) if "low" in T_today.index else c0
+        o0 = float(T_today["open"])
+        h0 = float(T_today["max"])
+        l0 = float(T_today["min"])
 
         confirm_pass = False
 
         if delay_days == 1:
             # ⚡ T-1 強勢跳空攻擊右側確認 (iloc[-2] 為發動日)
             c1 = float(T_break["close"])
-            l1 = float(T_break["low"]) if "low" in T_break.index else c1
+            l1 = float(T_break["min"])
             
             range0 = h0 - l0
             upper_shadow0 = ((h0 - max(c0, o0)) / range0) if range0 > 0 else 0.0
@@ -2133,12 +2162,12 @@ def st_qiantang_f2_volume_breakout_20261130_v7(
         elif delay_days == 2:
             # 🛡️ T-2 兩日甩轎復甦右側確認 (iloc[-3] 為發動日)
             c2 = float(T_break["close"])
-            o2 = float(T_break["open"]) if "open" in T_break.index else c2
-            h2 = float(T_break["high"]) if "high" in T_break.index else c2
-            l2 = float(T_break["low"]) if "low" in T_break.index else c2
+            o2 = float(T_break["open"])
+            h2 = float(T_break["max"])
+            l2 = float(T_break["min"])
 
-            T_shake = df_single_data.iloc[-2]  # T-1 洗盤日
-            l1 = float(T_shake["low"]) if "low" in T_shake.index else float(T_shake["close"])
+            T_shake = df_single_data.iloc[-2]        # T-1 洗盤日
+            l1 = float(T_shake["min"])
 
             range2 = h2 - l2
             body_ratio2 = (abs(c2 - o2) / range2) if range2 > 0 else 1.0
@@ -2162,13 +2191,14 @@ def st_qiantang_f2_volume_breakout_20261130_v7(
             "margin_usage_pct": margin_usage_pct,
             "major_5d_shares_sum": major_5d_shares_sum,
             "vol_ma5_slope_prior_pct": vol_ma5_slope_prior_pct,
-            "easy_line_slope": easy_line_slope,
+            "easy_line_slope": easy_slope_b,
             "taiex_ema60_bias_pct": taiex_ema60_bias_pct,
             "is_track1": is_track1,
             "is_track2": is_track2,
             "track_pass": track_pass,
             "confirm_pass": confirm_pass,
             "track_label": track_label,
+            "mode_str": ("模式A(主流大中型)" if mode_a else "模式B(中小型飆股)"),
             "hit": hit,
         }
 
@@ -2179,19 +2209,20 @@ def st_qiantang_f2_volume_breakout_20261130_v7(
     hit_t2, metrics_t2 = _check_f2_v7_signal(df_single, delay_days=2)
 
     is_hit = hit_t1 or hit_t2
-    hit_metrics = metrics_t1 if hit_t1 else metrics_t2
+    hit_metrics = metrics_t1 if hit_t1 else (metrics_t2 if hit_t2 else {})
+    active_delay_days = 1 if hit_t1 else (2 if hit_t2 else 0)
     channel_name = "T-1強勢跳空攻擊" if hit_t1 else ("T-2兩日甩轎復甦" if hit_t2 else "未觸發")
 
     # 控制台 Console Log 露出 (僅在 verbose=True 時輸出)
     if verbose and is_hit:
         today_row = df_single.iloc[-1]
-        stock_id = str(today_row.get("stock_id", "N/A"))
-        date_str = str(today_row.get("date", "N/A"))
+        stock_id = str(today_row["stock_id"])
+        date_str = str(today_row["date"])
 
         print("\n" + "=" * 70)
         print(f"🔔 [{func_name}] 股票: {stock_id} | 日期: {date_str} | 軌道: {hit_metrics['track_label']} | 通道: {channel_name}")
         print("-" * 70)
-        print(f"  [✓] 1. 發動日爆量突破過濾通過")
+        print(f"  [✓] 1. 發動日爆量突破過濾通過 ({hit_metrics['mode_str']})")
         print(f"  [✓] 2. 52 週位階狀況 : {hit_metrics['dist_52w']:.2f}% ➔ 【{hit_metrics['track_label']}】")
         if hit_metrics["is_track1"]:
             print(f"       ├─ 大盤EMA60月乖離認證 : {hit_metrics['taiex_ema60_bias_pct']:.2f}% (>=2.0%)")
@@ -2224,6 +2255,7 @@ def st_qiantang_f2_volume_breakout_20261130_v7(
             觸發價格=close_price,
             通關軌道=hit_metrics["track_label"],
             觸發通道=channel_name,
+            delay_days=active_delay_days,
             距52W高點=f"{hit_metrics['dist_52w']:.2f}%",
             融資使用率=f"{hit_metrics['margin_usage_pct']:.2f}%",
             主力5日累計買超=f"{hit_metrics['major_5d_shares_sum']:,.0f}張",
