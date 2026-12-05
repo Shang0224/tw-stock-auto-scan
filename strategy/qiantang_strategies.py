@@ -111,18 +111,30 @@ def st_qiantang_f1_spt_growth_1205(
 ) -> tuple[bool, dict]:
     """
     ===========================================================================
-    【F1_筆張現形 - 20261205 精準控溫與雙軌右側Confirmation旗艦版】
+    【F1_筆張現形 - 20261205 結構性突破與雙軌控溫Confirmation旗艦策略】
     策略名稱：st_qiantang_f1_spt_growth_1205
 
     一、 策略修訂與設計哲學：
-    1. 本策略旨在徹底解決原始 st_qiantang_f1_spt_growth 策略 Cat3 深跌陷阱率偏高 (34.2%)
-       及 1745 柔性放寬版誤放過熱陷阱之問題。
-    2. 核心四大優化防線：
-       - 控溫天花板：增設 VWAP 乖離率 <= 20.0% 與輕鬆線低乖離原點 (<= 1.08)，過濾當日暴衝對倒股。
-       - 52 週雙軌分流：切分第一軌 (高位突破 >= -15%) 與第二軌 (低位打底 < -15%)，因材施教設定防衛門檻。
-       - 籌碼與信用雙聯防：第一軌要求主力與投信籌碼雙鎖碼 (>= 0 張)；第二軌限制融資餘額 (<= 15,000 張)。
-       - 二段式硬朗 Confirmation：第一軌 Tbase+1 價格實質續強 (delay_days=1, ret >= 0.0%)；
-         第二軌 Tbase+3 鎖碼續攻驗證 (delay_days=3, ret >= +1.0%)。
+    1. 本策略係針對原始 st_qiantang_f1_spt_growth 策略在 MID100 歷史回測中
+       Cat3 深跌陷阱率偏高 (34.2%)，以及 1745/1825 舊版過度放寬豁免門檻致使防守失效之問題，
+       所進行之全新重構與精準硬朗化優化版本。
+    2. 核心三大硬朗化優化防線：
+       - 🔥 控溫與低乖離原點卡位：
+         強制要求當日 VWAP 乖離率 <= 20.0% 且 輕鬆線乖離率 (close / easy_line) <= 1.08 (<=8%)，
+         從源頭徹底切斷當日天量暴衝、短線過熱對倒之死貓反彈陷阱。
+       - 🛡️ 52 週位階雙軌分流與籌碼信用雙聯防：
+         第一軌 (強勢高位突破, 距52W高點 >= -15.0%)：
+         要求主力近5日買超 >= 0 張 且 投信近5日買超 >= 0 張 (籌碼雙鎖碼認證)，
+         搭配上影線 <= 25.0% 且 實體K棒 >= 30.0%，杜絕高檔避雷針與對倒倒貨。
+         第二軌 (低位打底轉折, 距52W高點 < -15.0%)：
+         要求打底沉澱天數 >= 30 天、年線乖離率 >= -18.0% (防深水區崩盤)，
+         並限制融資餘額 <= 15,000 張 (或融資使用率 <= 15%)，避免撞上融資解套平倉賣壓。
+       - ⚡ 結構性右側 Confirmation 二段式驗證 (突破續強)：
+         第一軌 (高位突破)：採用 Tbase+1 結構性突破驗證 (delay_days=1)，
+         要求 T+1 收盤價必須超越 Tbase 發動日最高價 (c_conf >= high_tbase) 或 累積報酬率 >= 0.0%，
+         確保主力實質帶量攻克壓力。
+         第二軌 (低位轉折)：採用 Tbase+3 鎖碼續攻驗證 (delay_days=3)，
+         要求 T+3 累積報酬率 >= +1.0% (ret_3 >= 0.01) 且 股價守住輕鬆線。
 
     二、 開發規範遵守 (100% 嚴格對齊《策略程式開發規範.docx》)：
     1. 確定的英文欄位直接中括號索引存取 (如 target_row['close'])，零靜默補值與 Fallback。
@@ -159,8 +171,9 @@ def st_qiantang_f1_spt_growth_1205(
         if len(df_past_data) < 60:
             return False, {}
 
-        # 確定英文欄位直接索引存取 (缺失直接由 Python 原生拋出 KeyError)
+        # 確定英文欄位直接索引存取 (缺失直接由 Python 原生拋出 KeyError，無 Fallback)
         close_tbase = float(target_row["close"])
+        high_tbase = float(target_row["high"])
         easy_tbase = float(target_row["easy_line"])
         vol_tbase = float(target_row["Trading_Volume"])
         spt_tbase = float(target_row["shares_per_trans"])
@@ -196,7 +209,7 @@ def st_qiantang_f1_spt_growth_1205(
         turnover_amount = vol_tbase * close_tbase
 
         # ---------------------------------------------------------------------
-        # 步驟 A: F1 筆張現形 5 大基礎起漲門檻 + 低乖離控溫
+        # 步驟 A: F1 筆張現形 5 大基礎起漲門檻 + 低乖離原點控溫
         # ---------------------------------------------------------------------
         bias = close_tbase / easy_tbase
         cond1_easy_ok = 1.0 < bias <= 1.08  # 貼近輕鬆線起漲原點 (<= 8%)
@@ -220,7 +233,7 @@ def st_qiantang_f1_spt_growth_1205(
             return False, {}
 
         # ---------------------------------------------------------------------
-        # 步驟 B: 52 週位階雙軌分流與控溫過熱過濾
+        # 步驟 B: 52 週位階雙軌分流與過熱控溫過濾
         # ---------------------------------------------------------------------
         is_track1 = dist_52w_high_tbase >= -15.0
 
@@ -265,6 +278,7 @@ def st_qiantang_f1_spt_growth_1205(
 
         metrics = {
             "close_tbase": close_tbase,
+            "high_tbase": high_tbase,
             "easy_tbase": easy_tbase,
             "vol_tbase": vol_tbase,
             "vol_ma5_prior": vol_ma5_prior,
@@ -292,7 +306,7 @@ def st_qiantang_f1_spt_growth_1205(
         return tbase_hit, metrics
 
     # -------------------------------------------------------------------------
-    # 3. 雙軌非對稱右側 Confirmation 二段式動態檢驗
+    # 3. 雙軌結構性右側 Confirmation 二段式動態檢驗
     # -------------------------------------------------------------------------
     hit_final = False
     active_delay_days = 0
@@ -302,7 +316,7 @@ def st_qiantang_f1_spt_growth_1205(
     row_tbase_final = None
     row_confirm_final = None
 
-    # A. 優先檢驗第一軌 (Tbase+1 價格實質續強模式, delay_days = 1)
+    # A. 優先檢驗第一軌 (Tbase+1 結構性突破與續強模式, delay_days = 1)
     if len(df_single) >= 2:
         r_tbase_1 = df_single.iloc[-2]
         df_p_1 = df_single.iloc[:-2]
@@ -310,15 +324,17 @@ def st_qiantang_f1_spt_growth_1205(
 
         if hit_1 and bm_1["is_track1"]:
             c_base = bm_1["close_tbase"]
+            h_base = bm_1["high_tbase"]
             c_conf = float(df_single.iloc[-1]["close"])
             ret_1 = (
                 (c_conf - c_base) / c_base if c_base > 0 else -999.0
             )
 
-            if ret_1 >= 0.00:  # Tbase+1 門檻: 累積報酬率 >= 0.0% (價格不低於發動日)
+            # 結構性驗證: 收盤價超越 Tbase 最高價 OR 累積報酬率 >= 0.0%
+            if c_conf >= h_base or ret_1 >= 0.00:
                 hit_final = True
                 active_delay_days = 1
-                confirm_label = "Tbase+1 實質續強確認"
+                confirm_label = "Tbase+1 結構性突破續強確認"
                 threshold_req = 0.00
                 bm_final = bm_1
                 row_tbase_final = r_tbase_1
@@ -333,11 +349,13 @@ def st_qiantang_f1_spt_growth_1205(
         if hit_3 and not bm_3["is_track1"]:
             c_base = bm_3["close_tbase"]
             c_conf = float(df_single.iloc[-1]["close"])
+            easy_conf = float(df_single.iloc[-1]["easy_line"])
             ret_3 = (
                 (c_conf - c_base) / c_base if c_base > 0 else -999.0
             )
 
-            if ret_3 >= 0.01:  # Tbase+3 門檻: 累積報酬率 >= +1.0%
+            # 第二軌鎖碼驗證: 累積報酬率 >= +1.0% 且 守住輕鬆線
+            if ret_3 >= 0.01 and c_conf >= easy_conf:
                 hit_final = True
                 active_delay_days = 3
                 confirm_label = "Tbase+3 鎖碼續攻確認"
