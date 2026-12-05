@@ -216,18 +216,18 @@ TEST_QIANTANG_STRATEGY = [
 
 CHOSEN_SOURCE = "fm"
 
-"""
+
 TEST_START_DATE = "2015-01-01"  # 測試起始日期 (YYYY-MM-DD) 預設 2015-01-01
 TEST_END_DATE = "2019-12-31"    # 測試結束日期 (YYYY-MM-DD) 2025-9-30   2019-12-31
 
-
+"""
 TEST_START_DATE = "2020-01-01"  # 測試起始日期 (YYYY-MM-DD) 預設 2015-01-01
 TEST_END_DATE = "2025-09-30"    # 測試結束日期 (YYYY-MM-DD) 2025-9-30   2019-12-31
-"""
+
 
 TEST_START_DATE = "2015-01-01"  # 測試起始日期 (YYYY-MM-DD) 預設 2015-01-01
 TEST_END_DATE = "2025-09-30"    # 測試結束日期 (YYYY-MM-DD) 2025-9-30   2019-12-31
-
+"""
 
 DAYS_BEFORE = 400               # 歷史技術指標計算緩衝天數, 配合某些策略要T+N日, 故從365天向前增加至400
 
