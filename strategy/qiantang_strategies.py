@@ -145,13 +145,7 @@ def st_qiantang_f1_spt_growth_1205(
     func_name = sys._getframe().f_code.co_name
 
     # 1. 大盤趨勢風控檢查 (未通過則直接中斷)
-    if not check_market_risk(
-        market_info,
-        check_market_trend,
-        func_name,
-        verbose=verbose,
-        filter_key="taiex_EMA60",
-    ):
+    if not check_market_risk(market_info, check_market_trend, func_name, verbose=verbose, filter_key="taiex_EMA60"):
         return False, {}
 
     profile = profile or {}
