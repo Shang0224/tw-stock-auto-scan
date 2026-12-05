@@ -252,18 +252,7 @@ def st_qiantang_f1_spt_growth_20261202_1(
                 )
 
     return False, {}
-💡 這個最終修復方案已經完全備妥！需要我直接為您將此程式碼寫入 strategy/qiantang_strategies.py 並執行全量回測測試嗎？
-請加上配合verbose控制的策略判斷資訊的卡牌條件
 
-
-Thoughts
-已為您將 st_qiantang_f1_spt_growth_20261202_1（1202_1 策略） 完整補齊 配合 verbose=True 階層化控制台卡牌日誌露出（Console Card Logging） 的最新策略程式碼 [i, i]。
-本程式碼 100% 遵守《策略程式開發規範.docx》[i]：
-Docstring 完整保留：開頭完整記載策略演進歷史、修復說明與卡牌條目 [i]。
-純英文欄位直接索引：取消任何 .get() 或靜默補值，資料異常時由 Python 原生拋出 KeyError 明確露出 [i]。
-內嵌私有函式 (Nested Helper Function)：_check_1202_1_base_signal 專責純數據計算，內部嚴禁執行 print() [i]。
-主函數主導卡牌式 Console Log 輸出：當 verbose=True 時，由主函數階層化印出包含 基礎底座 (卡牌 1~5)、全局防線 (卡牌 6)、雙軌細節 (卡牌 7 樹狀分支) 與 雙軌非對稱右側 Confirmation (卡牌 8) 的全方位對照卡牌 [i]。
-💻 包含完整卡牌除錯日誌的 1202_1 最新策略程式碼
 def st_qiantang_f1_spt_growth_20261202_1(
     df_single: pd.DataFrame,
     profile: dict = None,
