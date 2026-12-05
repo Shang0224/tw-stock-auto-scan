@@ -50,6 +50,7 @@ from strategy.qiantang_strategies import (
     st_qiantang_f2_volume_breakout_20261130_v6,
     st_qiantang_f2_volume_breakout_20261130_v6_1,
     st_qiantang_f2_volume_breakout_20261130_v7,
+    st_qiantang_f2_volume_breakout_MID100,
 
     st_qiantang_f3_after_shakeout,  # 洗盤後
 
@@ -136,7 +137,7 @@ TEST_QIANTANG_STRATEGY = [
                                                 #直接由st_qiantang_f1_spt_growth_20261125策略直接進行優化
     #st_qiantang_f1_spt_growth_20261202,
     #st_qiantang_f1_spt_growth_20261202_1,
-    st_qiantang_f1_spt_growth_1205,
+    #st_qiantang_f1_spt_growth_1205,
     
     #st_qiantang_f1_spt_growth_20261121,
 
@@ -146,11 +147,12 @@ TEST_QIANTANG_STRATEGY = [
     #st_qiantang_f2_volume_breakout_1128, #從st_qiantang_f2_volume_breakout重新優化T-2, 刪除CAT 3股
     #st_qiantang_f2_volume_breakout_20261130, #依照Gemini的實戰判斷決策樹總結開發的新策略
     
-    #%st_qiantang_f2_volume_breakout_20261130_v3,
-    #%st_qiantang_f2_volume_breakout_20261130_v4,
-    #%st_qiantang_f2_volume_breakout_20261130_v5,
-    #%st_qiantang_f2_volume_breakout_20261130_v6,
-    #%st_qiantang_f2_volume_breakout_20261130_v7,
+    st_qiantang_f2_volume_breakout_20261130_v3,
+    st_qiantang_f2_volume_breakout_20261130_v4,
+    st_qiantang_f2_volume_breakout_20261130_v5,
+    st_qiantang_f2_volume_breakout_20261130_v6,
+    st_qiantang_f2_volume_breakout_20261130_v7,
+    st_qiantang_f2_volume_breakout_MID100,
     
     #st_qiantang_f2_volume_breakout_20261130_v6_1,    
     #st_qiantang_f2_volume_breakout_1127, #優化T-2, 刪除CAT 3股, 失敗
@@ -218,18 +220,18 @@ TEST_QIANTANG_STRATEGY = [
 
 CHOSEN_SOURCE = "fm"
 
-
+"""
 TEST_START_DATE = "2015-01-01"  # 測試起始日期 (YYYY-MM-DD) 預設 2015-01-01
 TEST_END_DATE = "2019-12-31"    # 測試結束日期 (YYYY-MM-DD) 2025-9-30   2019-12-31
 
-"""
+
 TEST_START_DATE = "2020-01-01"  # 測試起始日期 (YYYY-MM-DD) 預設 2015-01-01
 TEST_END_DATE = "2025-09-30"    # 測試結束日期 (YYYY-MM-DD) 2025-9-30   2019-12-31
-
+"""
 
 TEST_START_DATE = "2015-01-01"  # 測試起始日期 (YYYY-MM-DD) 預設 2015-01-01
 TEST_END_DATE = "2025-09-30"    # 測試結束日期 (YYYY-MM-DD) 2025-9-30   2019-12-31
-"""
+
 
 DAYS_BEFORE = 400               # 歷史技術指標計算緩衝天數, 配合某些策略要T+N日, 故從365天向前增加至400
 
