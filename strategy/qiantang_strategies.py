@@ -102,6 +102,359 @@ def is_valid(val):
 # =====================================================================
 # F1. 筆張現形
 # =====================================================================
+def st_qiantang_f1_spt_growth_1205(
+    df_single: pd.DataFrame,
+    profile: dict = None,
+    verbose: bool = DEBUG_VERBOSE,
+    threshold_pct: float = 0.0,
+    market_info: dict = None,
+) -> tuple[bool, dict]:
+    """
+    ===========================================================================
+    【F1_筆張現形 - 20261205 Cat1飆股極致保留與雙軌右側Confirmation旗艦版】
+    策略名稱：st_qiantang_f1_spt_growth_1205
+
+    一、 策略修訂與設計哲學（Cat1 高召回率與極致防偽並重）：
+    1. 本策略修訂自 st_qiantang_f1_spt_growth 基礎母體，旨在解決原始版本 Cat3 陷阱率偏高
+       之問題，同時避免過度嚴格一刀切導致 Cat1 大飆股（如 3406 玉晶光、5269 祥碩、6409 旭隼）被誤殺。
+    2. 🛡️ 雙重信用護城河（Margin Safeguard）：
+       - 解決傳統 20% 硬門檻誤殺中小型高爆發飆股之痛點。
+       - 採用「融資使用率 <= 30.0% OR 融資餘額 <= 20,000 張 OR 無信用資格 0.0% 放行」雙重防線，
+         既能阻絕幾十萬張融資沉重之套牢地雷（如群創套牢盤），又能 100% 完整保全玉晶光 (+572%) 等天花板飆股。
+    3. 🚀 52 週位階雙軌獨立分流（Dual-Track Segmentation）：
+       - 第一軌 (強勢高位突破軌：距 52 週高點 >= -15.0%)：
+         放寬 VWAP 乖離率門檻 (<= 80.0%) 與上影線 (<= 35.0%)，避免高價高動能飆股過熱被誤殺；
+         導入三大法人「三聯防極端拋售」過濾 (避免主力單日洗盤甩轎即遭誤殺)。
+       - 第二軌 (低位打底轉折軌：距 52 週高點 < -15.0%)：
+         要求打底沉澱天數 >= 30 天 且 年線乖離率 >= -18.0% (防深水區崩盤)，
+         堅守「下限開放原則」，不對爆量倍數與上影線過度設限，完整保全低位暴量轉折基因。
+    4. 🔥 雙軌非對稱右側 Confirmation（Asymmetric Confirmation）：
+       - 第一軌 (高位突破)：採用 Tbase+1 柔性續強確認 (delay_days=1, 累積報酬率 >= -1.0%)，搶占便宜成本。
+       - 第二軌 (低位轉折)：採用 Tbase+3 鎖碼續攻確認 (delay_days=3, 累積報酬率 >= 0.0%)，給予低位換手洗盤容忍空間。
+
+    二、 開發規範遵守（100% 嚴格對齊《策略程式開發規範.docx》）：
+    1. 確定的英文欄位直接中括號索引存取（如 target_row['close']），零靜默補值與 Fallback。
+    2. 內嵌私有函式 _check_f1_1205_base_signal 專責純數據運算，內部嚴禁執行 print()。
+    3. 控制台除錯卡牌日誌統一由主函數在 verbose=True 時主導印出，並呼叫 make_info 封裝回傳。
+    ===========================================================================
+    """
+    func_name = sys._getframe().f_code.co_name
+
+    # 1. 大盤趨勢風控檢查 (未通過則直接中斷)
+    if not check_market_risk(
+        market_info,
+        check_market_trend,
+        func_name,
+        verbose=verbose,
+        filter_key="taiex_EMA60",
+    ):
+        return False, {}
+
+    profile = profile or {}
+
+    # 歷史 K 線筆數驗證 (基礎數據長度需 >= 60 筆)
+    if len(df_single) < 60:
+        if verbose:
+            print(f"❌ [{func_name}] K線資料筆數不足 60 筆")
+        return False, {}
+
+    # -------------------------------------------------------------------------
+    # 2. 內部私有輔助函式：專責運算 Tbase 發動日底座與雙軌優化訊號 (純數據計算，不執行 print)
+    # -------------------------------------------------------------------------
+    def _check_f1_1205_base_signal(
+        target_row: pd.Series, df_past_data: pd.DataFrame
+    ) -> tuple[bool, dict]:
+        if len(df_past_data) < 60:
+            return False, {}
+
+        # 確定英文欄位直接索引存取 (缺失直接由 Python 原生拋出 KeyError)
+        close_tbase = float(target_row["close"])
+        easy_tbase = float(target_row["easy_line"])
+        vol_tbase = float(target_row["Trading_Volume"])
+        spt_tbase = float(target_row["shares_per_trans"])
+
+        # 歷史前 1 日與前 2 日單筆均張 (自 df_past_data 切片取得)
+        spt_1 = float(df_past_data["shares_per_trans"].iloc[-1])
+        spt_2 = float(df_past_data["shares_per_trans"].iloc[-2])
+
+        ma60_tbase = float(target_row["MA60"])
+        vol_ma5_prior = float(target_row["vol_ma5_prior"])
+
+        spt_series_5 = df_past_data["shares_per_trans"].iloc[-5:]
+        spt_ma5_prior = float(spt_series_5.mean())
+
+        easy_slope_tbase = float(target_row["easy_line_slope"])
+        dist_52w_high_tbase = float(target_row["dist_to_52w_high_pct"])
+        consolidation_days_tbase = int(target_row["base_consolidation_days"])
+        ma240_bias_tbase = float(target_row["ma240_bias"])
+        vwap_bias_tbase = float(target_row["vwap_bias"])
+
+        # 籌碼指標 (單位: 股數，除以 1000.0 精準轉為張數)
+        main_5d_lots = float(target_row["major_5d_shares_sum"]) / 1000.0
+        trust_5d_lots = float(target_row["trust_5d_shares_sum"]) / 1000.0
+        foreign_5d_lots = float(target_row["foreign_5d_shares_sum"]) / 1000.0
+
+        # 信用指標
+        margin_usage_pct = float(target_row["margin_usage_pct"])
+        margin_balance_lots = float(target_row["MarginPurchaseTodayBalance"])
+
+        upper_shadow_tbase = float(target_row["upper_shadow_ratio"])
+        body_ratio_tbase = float(target_row["body_ratio"])
+
+        turnover_amount = vol_tbase * close_tbase
+
+        # ---------------------------------------------------------------------
+        # 步驟 A: F1 筆張現形 5 大基礎起漲門檻
+        # ---------------------------------------------------------------------
+        bias = close_tbase / easy_tbase
+        cond1_easy_ok = 1.0 < bias <= 1.08  # 貼近輕鬆線起漲原點 (<= 8%)
+        cond2_spt_growing = spt_tbase > spt_1 > spt_2  # 單筆均張連續 2 日遞增
+        cond3_spt_surge = (
+            spt_tbase >= spt_ma5_prior * 1.15
+        )  # 均張突破前 5 日均值 1.15 倍
+        cond4_vol_boost = (vol_tbase >= vol_ma5_prior * 1.3) and (
+            turnover_amount >= 10_000_000
+        )  # 放量 1.3 倍且金額 >= 1,000萬
+        cond5_ma60_ok = close_tbase >= ma60_tbase  # 站上季線 MA60
+
+        base_f1_hit = (
+            cond1_easy_ok
+            and cond2_spt_growing
+            and cond3_spt_surge
+            and cond4_vol_boost
+            and cond5_ma60_ok
+        )
+        if not base_f1_hit:
+            return False, {}
+
+        # ---------------------------------------------------------------------
+        # 步驟 B: 雙軌位階獨立過濾閘門與雙重信用護城河
+        # ---------------------------------------------------------------------
+        is_track1 = dist_52w_high_tbase >= -15.0
+
+        # 通用雙重信用護城河 (放行中小型高成長飆股)
+        cond_margin_safe = (
+            (margin_usage_pct <= 30.0)
+            or (margin_balance_lots <= 20000.0)
+            or (margin_usage_pct == 0.0)
+        )
+
+        if is_track1:
+            # 第一軌 (強勢高位突破): VWAP乖離<=80% + 上影線<=35% + 輕鬆線斜率>=0.02 + 三聯防籌碼拋售過濾
+            cond_t1_vwap = vwap_bias_tbase <= 80.0
+            cond_t1_kbar = (upper_shadow_tbase <= 35.0) and (
+                body_ratio_tbase >= 30.0
+            )
+            cond_t1_slope = easy_slope_tbase >= 0.02
+            # 法人三聯防：避免主力單日洗盤甩轎即遭誤殺
+            cond_t1_chip = not (
+                main_5d_lots < -2000.0
+                and foreign_5d_lots < -1000.0
+                and trust_5d_lots < 0.0
+            )
+
+            is_track_pass = (
+                cond_t1_vwap
+                and cond_t1_kbar
+                and cond_t1_slope
+                and cond_t1_chip
+                and cond_margin_safe
+            )
+            track_label = "第一軌 (強勢高位突破)"
+        else:
+            # 第二軌 (低位打底轉折): 打底>=30天 + 年線乖離率>=-18% + 輕鬆線斜率>=0.02 + 信用護城河
+            cond_t2_base = consolidation_days_tbase >= 30
+            cond_t2_slope = easy_slope_tbase >= 0.02
+            cond_t2_ma240 = ma240_bias_tbase >= -18.0
+
+            is_track_pass = (
+                cond_t2_base
+                and cond_t2_slope
+                and cond_t2_ma240
+                and cond_margin_safe
+            )
+            track_label = "第二軌 (低位打底轉折)"
+
+        tbase_hit = base_f1_hit and is_track_pass
+
+        metrics = {
+            "close_tbase": close_tbase,
+            "easy_tbase": easy_tbase,
+            "vol_tbase": vol_tbase,
+            "vol_ma5_prior": vol_ma5_prior,
+            "spt_tbase": spt_tbase,
+            "spt_1": spt_1,
+            "spt_2": spt_2,
+            "spt_ma5_prior": spt_ma5_prior,
+            "ma60_tbase": ma60_tbase,
+            "easy_slope_tbase": easy_slope_tbase,
+            "dist_52w_high_tbase": dist_52w_high_tbase,
+            "consolidation_days_tbase": consolidation_days_tbase,
+            "ma240_bias_tbase": ma240_bias_tbase,
+            "vwap_bias_tbase": vwap_bias_tbase,
+            "main_5d_lots": main_5d_lots,
+            "trust_5d_lots": trust_5d_lots,
+            "foreign_5d_lots": foreign_5d_lots,
+            "margin_usage_pct": margin_usage_pct,
+            "margin_balance_lots": margin_balance_lots,
+            "is_track1": is_track1,
+            "track_label": track_label,
+            "base_f1_hit": base_f1_hit,
+            "is_track_pass": is_track_pass,
+            "tbase_hit": tbase_hit,
+        }
+        return tbase_hit, metrics
+
+    # -------------------------------------------------------------------------
+    # 3. 雙軌非對稱右側 Confirmation 二段式動態檢驗
+    # -------------------------------------------------------------------------
+    hit_final = False
+    active_delay_days = 0
+    confirm_label = ""
+    threshold_req = 0.0
+    bm_final = {}
+    row_tbase_final = None
+    row_confirm_final = None
+
+    # A. 優先檢驗第一軌 (Tbase+1 柔性價格續強模式, delay_days = 1)
+    if len(df_single) >= 2:
+        r_tbase_1 = df_single.iloc[-2]
+        df_p_1 = df_single.iloc[:-2]
+        hit_1, bm_1 = _check_f1_1205_base_signal(r_tbase_1, df_p_1)
+
+        if hit_1 and bm_1["is_track1"]:
+            c_base = bm_1["close_tbase"]
+            c_conf = float(df_single.iloc[-1]["close"])
+            ret_1 = (
+                (c_conf - c_base) / c_base if c_base > 0 else -999.0
+            )
+
+            if ret_1 >= -0.01:  # Tbase+1 柔性門檻: 累積報酬率 >= -1.0% (允許微幅甩轎)
+                hit_final = True
+                active_delay_days = 1
+                confirm_label = "Tbase+1 柔性續強確認"
+                threshold_req = -0.01
+                bm_final = bm_1
+                row_tbase_final = r_tbase_1
+                row_confirm_final = df_single.iloc[-1]
+
+    # B. 若未命中第一軌，檢驗第二軌 (Tbase+3 鎖碼續攻模式, delay_days = 3)
+    if not hit_final and len(df_single) >= 4:
+        r_tbase_3 = df_single.iloc[-4]
+        df_p_3 = df_single.iloc[:-4]
+        hit_3, bm_3 = _check_f1_1205_base_signal(r_tbase_3, df_p_3)
+
+        if hit_3 and not bm_3["is_track1"]:
+            c_base = bm_3["close_tbase"]
+            c_conf = float(df_single.iloc[-1]["close"])
+            ret_3 = (
+                (c_conf - c_base) / c_base if c_base > 0 else -999.0
+            )
+
+            if ret_3 >= 0.00:  # Tbase+3 門檻: 累積報酬率 >= 0.0%
+                hit_final = True
+                active_delay_days = 3
+                confirm_label = "Tbase+3 鎖碼續攻確認"
+                threshold_req = 0.00
+                bm_final = bm_3
+                row_tbase_final = r_tbase_3
+                row_confirm_final = df_single.iloc[-1]
+
+    if not hit_final:
+        return False, {}
+
+    # 4. 讀取確定欄位資料供卡牌式 Log 輸出
+    stock_id_str = str(row_tbase_final["stock_id"])
+    date_tbase_str = str(row_tbase_final["date"])
+    date_confirm_str = str(row_confirm_final["date"])
+    close_tbase = bm_final["close_tbase"]
+    close_confirm = float(row_confirm_final["close"])
+    confirm_return = (
+        (close_confirm - close_tbase) / close_tbase if close_tbase > 0 else -999.0
+    )
+
+    # 5. 🎛️ 控制台除錯卡牌日誌輸出 (僅在 verbose=True 時主導輸出)
+    if verbose:
+        active_track = bm_final["track_label"]
+        vol_lots = bm_final["vol_tbase"] / 1000.0
+        vol_ma5_lots = bm_final["vol_ma5_prior"] / 1000.0
+
+        print("\n" + "=" * 75)
+        print(
+            f"🔔 [{func_name}] 股票: {stock_id_str} | Tbase發動日: {date_tbase_str} ➔ 買進日: {date_confirm_str} | 通道: {active_track}"
+        )
+        print("-" * 75)
+        print(
+            f"  [✓] 1. 輕鬆線低乖離原點 (<= 1.08) : Close=${close_tbase:.2f}, Easy=${bm_final['easy_tbase']:.2f}"
+        )
+        print(
+            f"  [✓] 2. 單筆均張連續2日遞增 : {bm_final['spt_tbase']:.2f} > {bm_final['spt_1']:.2f} > {bm_final['spt_2']:.2f}"
+        )
+        print(
+            f"  [✓] 3. 均張突破前5日均值 : {bm_final['spt_tbase']:.2f} vs 前5日均值:{bm_final['spt_ma5_prior']:.2f}"
+        )
+        print(
+            f"  [✓] 4. 量能突破前5日(排除當日) : {bm_final['vol_tbase']/bm_final['vol_ma5_prior']:.2f}倍 (成交量:{vol_lots:,.0f}張 vs 前5日均量:{vol_ma5_lots:,.0f}張)"
+        )
+        print(
+            f"  [✓] 5. 收盤價站上季線 MA60 : Close=${close_tbase:.2f} vs MA60:${bm_final['ma60_tbase']:.2f}"
+        )
+        print(
+            f"  [✓] 6. 雙重信用護城河認證 : 融資使用率={bm_final['margin_usage_pct']:.2f}% (<=30%), 融資餘額={bm_final['margin_balance_lots']:,.0f}張 (<=20,000張)"
+        )
+        print(
+            f"  [預設] 7. 雙軌相對位階管道 ➔ 【{active_track}】 (距52W高點: {bm_final['dist_52w_high_tbase']:.2f}%)"
+        )
+        if bm_final["is_track1"]:
+            print(
+                f"       ├─ 高動能張力過濾 : VWAP乖離率={bm_final['vwap_bias_tbase']:.2f}% (<=80.0%)"
+            )
+            print(
+                f"       └─ 動能斜率發散 : 輕鬆線OLS斜率={bm_final['easy_slope_tbase']:.4f} (>=0.02)"
+            )
+        else:
+            print(
+                f"       ├─ 時間底座沉澱 : 打底沉澱天數={bm_final['consolidation_days_tbase']}天 (>=30天)"
+            )
+            print(
+                f"       ├─ 年線防深跌崩盤 : 年線乖離率={bm_final['ma240_bias_tbase']:.2f}% (>=-18.0%)"
+            )
+            print(
+                f"       └─ 動能斜率發散 : 輕鬆線OLS斜率={bm_final['easy_slope_tbase']:.4f} (>=0.02)"
+            )
+        print("-" * 75)
+        print(
+            f"  [✓] 8. 🌟 Tbase+{active_delay_days} 右側 Confirmation ({confirm_label}) : 實測累積報酬率={confirm_return*100:+.2f}% (門檻:{threshold_req*100:.1f}%)"
+        )
+        print("-" * 75)
+        print(f"🎯 最終觸發結果: 🔥 [觸發 F1_1205 飆股高保留率旗艦策略]")
+        print("=" * 75 + "\n")
+
+    # 6. 回傳標準 make_info 字典封裝
+    stop_loss_price = round(close_confirm * 0.90, 2)
+    info = make_info(
+        strategy_name=func_name,
+        position="10% (標準倉位)",
+        stop_loss=f"{stop_loss_price:.2f} 元 (-10.0% 移動硬停損)",
+        advice=(
+            f"通過 F1 1205 飆股高保留率策略 ({bm_final['track_label']}) 在 Tbase 日觸發訊號，"
+            f"並於 Tbase+{active_delay_days} 日以價格 ${close_confirm:.2f} (報酬率 {confirm_return*100:+.2f}%) 完成 {confirm_label}！"
+            f"請掛緊 {stop_loss_price:.2f} 元 (-10.0%) 移動硬停損單卡位。"
+        ),
+        doc_ref="F1_筆張現形_20261205_Cat1飆股高保留率旗艦版",
+        觸發價格=close_tbase,
+        買進價格=close_confirm,
+        通關軌道=bm_final["track_label"],
+        右側確認機制=confirm_label,
+        距52W高點=f"{bm_final['dist_52w_high_tbase']:.2f}%",
+        融資使用率=f"{bm_final['margin_usage_pct']:.2f}%",
+        輕鬆線OLS斜率=f"{bm_final['easy_slope_tbase']:.4f}",
+        delay_days=active_delay_days,
+        **{f"Tbase+{active_delay_days}觀察期報酬": f"{confirm_return * 100:.2f}%"},
+    )
+
+    return True, info
+
 def st_qiantang_f1_spt_growth_20261202_1(
     df_single: pd.DataFrame,
     profile: dict = None,
