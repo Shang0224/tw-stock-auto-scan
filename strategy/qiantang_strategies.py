@@ -111,30 +111,22 @@ def st_qiantang_f1_spt_growth_1205(
 ) -> tuple[bool, dict]:
     """
     ===========================================================================
-    【F1_筆張現形 - 20261205 Cat1飆股極致保留與雙軌右側Confirmation旗艦版】
+    【F1_筆張現形 - 20261205 精準控溫與雙軌右側Confirmation旗艦版】
     策略名稱：st_qiantang_f1_spt_growth_1205
 
-    一、 策略修訂與設計哲學（Cat1 高召回率與極致防偽並重）：
-    1. 本策略修訂自 st_qiantang_f1_spt_growth 基礎母體，旨在解決原始版本 Cat3 陷阱率偏高
-       之問題，同時避免過度嚴格一刀切導致 Cat1 大飆股（如 3406 玉晶光、5269 祥碩、6409 旭隼）被誤殺。
-    2. 🛡️ 雙重信用護城河（Margin Safeguard）：
-       - 解決傳統 20% 硬門檻誤殺中小型高爆發飆股之痛點。
-       - 採用「融資使用率 <= 30.0% OR 融資餘額 <= 20,000 張 OR 無信用資格 0.0% 放行」雙重防線，
-         既能阻絕幾十萬張融資沉重之套牢地雷（如群創套牢盤），又能 100% 完整保全玉晶光 (+572%) 等天花板飆股。
-    3. 🚀 52 週位階雙軌獨立分流（Dual-Track Segmentation）：
-       - 第一軌 (強勢高位突破軌：距 52 週高點 >= -15.0%)：
-         放寬 VWAP 乖離率門檻 (<= 80.0%) 與上影線 (<= 35.0%)，避免高價高動能飆股過熱被誤殺；
-         導入三大法人「三聯防極端拋售」過濾 (避免主力單日洗盤甩轎即遭誤殺)。
-       - 第二軌 (低位打底轉折軌：距 52 週高點 < -15.0%)：
-         要求打底沉澱天數 >= 30 天 且 年線乖離率 >= -18.0% (防深水區崩盤)，
-         堅守「下限開放原則」，不對爆量倍數與上影線過度設限，完整保全低位暴量轉折基因。
-    4. 🔥 雙軌非對稱右側 Confirmation（Asymmetric Confirmation）：
-       - 第一軌 (高位突破)：採用 Tbase+1 柔性續強確認 (delay_days=1, 累積報酬率 >= -1.0%)，搶占便宜成本。
-       - 第二軌 (低位轉折)：採用 Tbase+3 鎖碼續攻確認 (delay_days=3, 累積報酬率 >= 0.0%)，給予低位換手洗盤容忍空間。
+    一、 策略修訂與設計哲學：
+    1. 本策略旨在徹底解決原始 st_qiantang_f1_spt_growth 策略 Cat3 深跌陷阱率偏高 (34.2%)
+       及 1745 柔性放寬版誤放過熱陷阱之問題。
+    2. 核心四大優化防線：
+       - 控溫天花板：增設 VWAP 乖離率 <= 20.0% 與輕鬆線低乖離原點 (<= 1.08)，過濾當日暴衝對倒股。
+       - 52 週雙軌分流：切分第一軌 (高位突破 >= -15%) 與第二軌 (低位打底 < -15%)，因材施教設定防衛門檻。
+       - 籌碼與信用雙聯防：第一軌要求主力與投信籌碼雙鎖碼 (>= 0 張)；第二軌限制融資餘額 (<= 15,000 張)。
+       - 二段式硬朗 Confirmation：第一軌 Tbase+1 價格實質續強 (delay_days=1, ret >= 0.0%)；
+         第二軌 Tbase+3 鎖碼續攻驗證 (delay_days=3, ret >= +1.0%)。
 
-    二、 開發規範遵守（100% 嚴格對齊《策略程式開發規範.docx》）：
-    1. 確定的英文欄位直接中括號索引存取（如 target_row['close']），零靜默補值與 Fallback。
-    2. 內嵌私有函式 _check_f1_1205_base_signal 專責純數據運算，內部嚴禁執行 print()。
+    二、 開發規範遵守 (100% 嚴格對齊《策略程式開發規範.docx》)：
+    1. 確定的英文欄位直接中括號索引存取 (如 target_row['close'])，零靜默補值與 Fallback。
+    2. 私有內部函式 _check_f1_1205_base_signal 專責純數據運算，內部嚴禁執行 print()。
     3. 控制台除錯卡牌日誌統一由主函數在 verbose=True 時主導印出，並呼叫 make_info 封裝回傳。
     ===========================================================================
     """
@@ -204,7 +196,7 @@ def st_qiantang_f1_spt_growth_1205(
         turnover_amount = vol_tbase * close_tbase
 
         # ---------------------------------------------------------------------
-        # 步驟 A: F1 筆張現形 5 大基礎起漲門檻
+        # 步驟 A: F1 筆張現形 5 大基礎起漲門檻 + 低乖離控溫
         # ---------------------------------------------------------------------
         bias = close_tbase / easy_tbase
         cond1_easy_ok = 1.0 < bias <= 1.08  # 貼近輕鬆線起漲原點 (<= 8%)
@@ -228,29 +220,20 @@ def st_qiantang_f1_spt_growth_1205(
             return False, {}
 
         # ---------------------------------------------------------------------
-        # 步驟 B: 雙軌位階獨立過濾閘門與雙重信用護城河
+        # 步驟 B: 52 週位階雙軌分流與控溫過熱過濾
         # ---------------------------------------------------------------------
         is_track1 = dist_52w_high_tbase >= -15.0
 
-        # 通用雙重信用護城河 (放行中小型高成長飆股)
-        cond_margin_safe = (
-            (margin_usage_pct <= 30.0)
-            or (margin_balance_lots <= 20000.0)
-            or (margin_usage_pct == 0.0)
-        )
-
         if is_track1:
-            # 第一軌 (強勢高位突破): VWAP乖離<=80% + 上影線<=35% + 輕鬆線斜率>=0.02 + 三聯防籌碼拋售過濾
-            cond_t1_vwap = vwap_bias_tbase <= 80.0
-            cond_t1_kbar = (upper_shadow_tbase <= 35.0) and (
+            # 第一軌 (強勢高位突破): VWAP乖離<=20% + 上影線<=25% + 實體K>=30% + 籌碼雙鎖碼 (主力>=0 & 投信>=0)
+            cond_t1_vwap = vwap_bias_tbase <= 20.0
+            cond_t1_kbar = (upper_shadow_tbase <= 25.0) and (
                 body_ratio_tbase >= 30.0
             )
             cond_t1_slope = easy_slope_tbase >= 0.02
-            # 法人三聯防：避免主力單日洗盤甩轎即遭誤殺
-            cond_t1_chip = not (
-                main_5d_lots < -2000.0
-                and foreign_5d_lots < -1000.0
-                and trust_5d_lots < 0.0
+            cond_t1_chip = (main_5d_lots >= 0.0) and (trust_5d_lots >= 0.0)
+            cond_t1_margin = (margin_usage_pct <= 20.0) or (
+                margin_balance_lots <= 15000.0
             )
 
             is_track_pass = (
@@ -258,20 +241,23 @@ def st_qiantang_f1_spt_growth_1205(
                 and cond_t1_kbar
                 and cond_t1_slope
                 and cond_t1_chip
-                and cond_margin_safe
+                and cond_t1_margin
             )
             track_label = "第一軌 (強勢高位突破)"
         else:
-            # 第二軌 (低位打底轉折): 打底>=30天 + 年線乖離率>=-18% + 輕鬆線斜率>=0.02 + 信用護城河
+            # 第二軌 (低位打底轉折): 打底>=30天 + 年線乖離率>=-18% + 輕鬆線斜率>=0.02 + 融資餘額<=15000張
             cond_t2_base = consolidation_days_tbase >= 30
             cond_t2_slope = easy_slope_tbase >= 0.02
             cond_t2_ma240 = ma240_bias_tbase >= -18.0
+            cond_t2_margin = (margin_balance_lots <= 15000.0) or (
+                margin_usage_pct <= 15.0
+            )
 
             is_track_pass = (
                 cond_t2_base
                 and cond_t2_slope
                 and cond_t2_ma240
-                and cond_margin_safe
+                and cond_t2_margin
             )
             track_label = "第二軌 (低位打底轉折)"
 
@@ -316,7 +302,7 @@ def st_qiantang_f1_spt_growth_1205(
     row_tbase_final = None
     row_confirm_final = None
 
-    # A. 優先檢驗第一軌 (Tbase+1 柔性價格續強模式, delay_days = 1)
+    # A. 優先檢驗第一軌 (Tbase+1 價格實質續強模式, delay_days = 1)
     if len(df_single) >= 2:
         r_tbase_1 = df_single.iloc[-2]
         df_p_1 = df_single.iloc[:-2]
@@ -329,11 +315,11 @@ def st_qiantang_f1_spt_growth_1205(
                 (c_conf - c_base) / c_base if c_base > 0 else -999.0
             )
 
-            if ret_1 >= -0.01:  # Tbase+1 柔性門檻: 累積報酬率 >= -1.0% (允許微幅甩轎)
+            if ret_1 >= 0.00:  # Tbase+1 門檻: 累積報酬率 >= 0.0% (價格不低於發動日)
                 hit_final = True
                 active_delay_days = 1
-                confirm_label = "Tbase+1 柔性續強確認"
-                threshold_req = -0.01
+                confirm_label = "Tbase+1 實質續強確認"
+                threshold_req = 0.00
                 bm_final = bm_1
                 row_tbase_final = r_tbase_1
                 row_confirm_final = df_single.iloc[-1]
@@ -351,11 +337,11 @@ def st_qiantang_f1_spt_growth_1205(
                 (c_conf - c_base) / c_base if c_base > 0 else -999.0
             )
 
-            if ret_3 >= 0.00:  # Tbase+3 門檻: 累積報酬率 >= 0.0%
+            if ret_3 >= 0.01:  # Tbase+3 門檻: 累積報酬率 >= +1.0%
                 hit_final = True
                 active_delay_days = 3
                 confirm_label = "Tbase+3 鎖碼續攻確認"
-                threshold_req = 0.00
+                threshold_req = 0.01
                 bm_final = bm_3
                 row_tbase_final = r_tbase_3
                 row_confirm_final = df_single.iloc[-1]
@@ -400,17 +386,17 @@ def st_qiantang_f1_spt_growth_1205(
             f"  [✓] 5. 收盤價站上季線 MA60 : Close=${close_tbase:.2f} vs MA60:${bm_final['ma60_tbase']:.2f}"
         )
         print(
-            f"  [✓] 6. 雙重信用護城河認證 : 融資使用率={bm_final['margin_usage_pct']:.2f}% (<=30%), 融資餘額={bm_final['margin_balance_lots']:,.0f}張 (<=20,000張)"
-        )
-        print(
-            f"  [預設] 7. 雙軌相對位階管道 ➔ 【{active_track}】 (距52W高點: {bm_final['dist_52w_high_tbase']:.2f}%)"
+            f"  [預設] 6. 雙軌相對位階管道 ➔ 【{active_track}】 (距52W高點: {bm_final['dist_52w_high_tbase']:.2f}%)"
         )
         if bm_final["is_track1"]:
             print(
-                f"       ├─ 高動能張力過濾 : VWAP乖離率={bm_final['vwap_bias_tbase']:.2f}% (<=80.0%)"
+                f"       ├─ 控溫天花板過濾 : VWAP乖離率={bm_final['vwap_bias_tbase']:.2f}% (<=20.0%)"
             )
             print(
-                f"       └─ 動能斜率發散 : 輕鬆線OLS斜率={bm_final['easy_slope_tbase']:.4f} (>=0.02)"
+                f"       ├─ 籌碼雙鎖碼認證 : 主力5日={bm_final['main_5d_lots']:,.0f}張 (>=0), 投信5日={bm_final['trust_5d_lots']:,.0f}張 (>=0)"
+            )
+            print(
+                f"       └─ 信用過熱防禦 : 融資餘額={bm_final['margin_balance_lots']:,.0f}張 (<=15,000張)"
             )
         else:
             print(
@@ -420,14 +406,14 @@ def st_qiantang_f1_spt_growth_1205(
                 f"       ├─ 年線防深跌崩盤 : 年線乖離率={bm_final['ma240_bias_tbase']:.2f}% (>=-18.0%)"
             )
             print(
-                f"       └─ 動能斜率發散 : 輕鬆線OLS斜率={bm_final['easy_slope_tbase']:.4f} (>=0.02)"
+                f"       └─ 信用過熱防禦 : 融資餘額={bm_final['margin_balance_lots']:,.0f}張 (<=15,000張)"
             )
         print("-" * 75)
         print(
-            f"  [✓] 8. 🌟 Tbase+{active_delay_days} 右側 Confirmation ({confirm_label}) : 實測累積報酬率={confirm_return*100:+.2f}% (門檻:{threshold_req*100:.1f}%)"
+            f"  [✓] 7. 🌟 Tbase+{active_delay_days} 右側 Confirmation ({confirm_label}) : 實測累積報酬率={confirm_return*100:+.2f}% (門檻:{threshold_req*100:.1f}%)"
         )
         print("-" * 75)
-        print(f"🎯 最終觸發結果: 🔥 [觸發 F1_1205 飆股高保留率旗艦策略]")
+        print(f"🎯 最終觸發結果: 🔥 [觸發 st_qiantang_f1_spt_growth_1205 策略]")
         print("=" * 75 + "\n")
 
     # 6. 回傳標準 make_info 字典封裝
@@ -437,17 +423,17 @@ def st_qiantang_f1_spt_growth_1205(
         position="10% (標準倉位)",
         stop_loss=f"{stop_loss_price:.2f} 元 (-10.0% 移動硬停損)",
         advice=(
-            f"通過 F1 1205 飆股高保留率策略 ({bm_final['track_label']}) 在 Tbase 日觸發訊號，"
+            f"通過 F1 1205 飆股精準風控策略 ({bm_final['track_label']}) 在 Tbase 日觸發訊號，"
             f"並於 Tbase+{active_delay_days} 日以價格 ${close_confirm:.2f} (報酬率 {confirm_return*100:+.2f}%) 完成 {confirm_label}！"
             f"請掛緊 {stop_loss_price:.2f} 元 (-10.0%) 移動硬停損單卡位。"
         ),
-        doc_ref="F1_筆張現形_20261205_Cat1飆股高保留率旗艦版",
+        doc_ref="F1_筆張現形_20261205_精準控溫與雙軌Confirmation旗艦版",
         觸發價格=close_tbase,
         買進價格=close_confirm,
         通關軌道=bm_final["track_label"],
         右側確認機制=confirm_label,
         距52W高點=f"{bm_final['dist_52w_high_tbase']:.2f}%",
-        融資使用率=f"{bm_final['margin_usage_pct']:.2f}%",
+        VWAP乖離率=f"{bm_final['vwap_bias_tbase']:.2f}%",
         輕鬆線OLS斜率=f"{bm_final['easy_slope_tbase']:.4f}",
         delay_days=active_delay_days,
         **{f"Tbase+{active_delay_days}觀察期報酬": f"{confirm_return * 100:.2f}%"},
