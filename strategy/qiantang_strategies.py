@@ -173,7 +173,7 @@ def st_qiantang_f1_spt_growth_1205(
 
         # 確定英文欄位直接索引存取 (缺失直接由 Python 原生拋出 KeyError，無 Fallback)
         close_tbase = float(target_row["close"])
-        high_tbase = float(target_row["high"])
+        high_tbase = float(target_row["max"])
         easy_tbase = float(target_row["easy_line"])
         vol_tbase = float(target_row["Trading_Volume"])
         spt_tbase = float(target_row["shares_per_trans"])
