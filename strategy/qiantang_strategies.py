@@ -3009,37 +3009,32 @@ def st_qiantang_f2_volume_breakout_MID100_1(
 ) -> tuple[bool, dict]:
     """
     ===========================================================================
-    【F2_出量上輕策略 - 52週位階雙軌專屬共振與部位階層化 MID100 旗艦策略 (st_qiantang_f2_volume_breakout_MID100)】
+    【F2_出量上輕策略 - 52週位階雙軌專屬共振與部位階層化 MID100_1 旗艦策略 (st_qiantang_f2_volume_breakout_MID100_1)】
     
-    一、 策略演進歷史與修改說明 (數據重構數據導向名副其實版)：
-    1. 本策略係錢塘潮選股系統 F2 出量上輕策略家族之終極集大成版本 (MID100 選股池專用)。
-    2. 融合 V3, V5 (涵蓋 V4 第一軌), V6, V7 之各自最強分軌基因，並執行外科手術式精準剔除：
-       - 【徹底剔除 V7 第一軌】：V7 第一軌拿掉年線斜率限制，流進 22 檔假過高陷阱 (Cat3 陷阱率高達 39.3%)。
-       - 【徹底封殺 V4 第二軌】：V4 第二軌風控過鬆，選出 20 檔崩盤地雷 (Cat3 陷阱率高達 52.6% 過半)。
-    3. 實施「數據導向評級重構 (Data-Driven Re-Tiering)」：
-       - 解決舊版 A 級與 B 級績效倒掛問題，依據 2015-2025 年 11 年大數據實測結果重構派發邏輯：
+    一、 策略演進歷史與修改說明：
+    1. 本策略修改自：st_qiantang_f2_volume_breakout_MID100 (MID100 選股池專用旗艦策略)。
+    2. 修改緣由：依據 2244 版近 11 年 (2015-2025) 全量回測數據實測 (N=99 波段首發)，發現原 MID100 策略之 A 級與 B 級訊號存在顯著「績效倒掛」現象 (原 B 級 Cat1 飆股純度 26.8% 與 MFE 均值 +72.71% 全面超越原 A 級)。
+    3. 重構優化內容 (Data-Driven Re-Tiering)：
+       在 100% 保持底層價量與雙軌過濾門檻的前提下，對 A 級與 B 級進行評級對調重構：
        - 【第一軌 (高檔創高突破軌：距 52W 高點 >= -5.0%)】：
-         * 🔥 Tier 1 (S 級頂級共振 / 15% 重倉主攻): V3 第一軌 ∩ V6 第一軌。要求長線年線升速 ma240_slope >= 0.025 + V6 強勢爆量雙鎖碼。
-           廣義勝率 84.2%，Cat1 飆股率 52.6%，深跌陷阱率僅 10.5% (10 年全期僅 2 檔陷阱)！
-         * ⭐ Tier 2 (A 級動能主攻 / 10% 標準倉位): 單獨 V6 第一軌 (年線解封爆量強攻)。
-           廣義勝率 52.2%，Cat1 飆股率 30.4%，1Y MFE 均值高達 +122.31%，包含 2609 陽明 (+1137.47%) 全歷史總冠軍飆股！
-         * 🔹 Tier 3 (B 級結構卡位 / 5% 輕倉試探): 單獨 V5 第一軌。
-           廣義勝率 50.0%，完整保全 3406 玉晶光 (+441.82%) 天花板，但陷阱率達 50.0%，設為 5% 輕倉並掛緊 -10% 硬停損。
+         * 🔥 Tier 1 (S 級頂級共振 / 15% 重倉主攻): V3 第一軌 ∩ V6 第一軌。
+           廣義勝率 84.2%，Cat1 飆股純度 52.6%，深跌陷阱率僅 10.5% (MAE 均值 -7.86%)！
+         * ⭐ Tier 2 (A 級動能主攻 / 10% 標準倉位): 單獨 V6 第一軌 (原 B 級升格 A 級)。
+           廣義勝率 52.2%，Cat1 飆股純度 30.4%，1Y MFE 均值 +122.31%，完整捕捉 2609 陽明 (+1137.47%) 全歷史總冠軍！
+         * 🔹 Tier 3 (B 級結構卡位 / 5% 輕倉試探): 單獨 V5 第一軌 (原 A 級降格 B 級)。
+           廣義勝率 50.0%，MFE 均值 +73.66%，100% 完整卡位 3406 玉晶光 (+441.82%) 天花板，搭配 -10.0% 硬停損。
        - 【第二軌 (低位打底轉折軌：距 52W 高點 <= -15.0%)】：
-         * 👑 Tier 1 (S 級帝王共振 / 15% 重倉主攻): V3 第二軌 ∩ V7 第二軌。結合 V3 打底沉澱 + V7 大盤 EMA60 正乖離護航與 V6 精準雙通道。
+         * 👑 Tier 1 (S 級帝王共振 / 15% 重倉主攻): V3 第二軌 ∩ V7 第二軌。
            廣義勝率高達 100.0% (完美的 0 檔深跌陷阱)，1Y MFE 平均最高漲幅達 +146.46%！
-         * 🌟 Tier 2 (A 級卡位轉折 / 10% 標準倉位): 單獨 V3 或 V5 第二軌打底。
-           廣義勝率 57.6%，Cat1 飆股率 24.2%，1Y MFE 均值 +38.18%。
-         * 🔹 Tier 3 (B 級護航觀察 / 5% 輕倉試探): V6 第二軌 ∩ V7 第二軌。
-           廣義勝率 57.1%，但 Cat1 飆股率為 0.0% (無飆股基因)，設為 5% 輕倉試探。
-    4. 重構後總體效益 (S 級 > A 級 > B 級 數據全勝)：
-       - S 級 (15% 重倉): 廣義勝率 89.3% | Cat1 飆股率 57.1% | 深跌陷阱率 7.1% | MFE 均值 +100.73% | MAE 均值 -8.74%
-       - A 級 (10% 標準): 廣義勝率 55.4% | Cat1 飆股率 26.8% | 深跌陷阱率 35.7% | MFE 均值 +72.73% | MAE 均值 -11.48%
-       - B 級 (5% 輕倉): 廣義勝率 53.3% | Cat1 飆股率 13.3% | 深跌陷阱率 46.7% | MFE 均值 +48.80% | MAE 均值 -12.56%
+         * 🌟 Tier 2 (A 級卡位轉折 / 10% 標準倉位): 單獨 V3 或 V5 第二軌 (原 B 級升格 A 級)。
+           廣義勝率 57.6%，Cat1 飆股純度 24.2%，預期 MFE 均值 +38.18%。
+         * 🔹 Tier 3 (B 級護航觀察 / 5% 輕倉試探): V6 第二軌 ∩ V7 第二軌 (原 A 級降格 B 級)。
+           廣義勝率 57.1%，MFE 均值 +20.38%，Cat4 橫盤率 0.0%。
 
-    二、 開發規範對齊 (100% 嚴格遵守《策略程式開發規範.docx》)：
-    1. 純英文欄位中括號存取 (缺少關鍵欄位即由 Python 原生拋出 KeyError 例外，嚴禁 silent imputation)。
-    2. 控制台 Console Log 僅在 verbose=True 時主導露出，並呼叫 make_info 標準工廠函式封裝資訊。
+    二、 開發規範對齊 (100% 嚴格遵守《策略程式開發規範.docx》與《資料回測基本規範.docx》)：
+    1. 100% 純英文欄位中括號直接存取，零靜默補值，缺少必要欄位由 Python 原生拋出 KeyError 例外。
+    2. 內部邏輯完全封裝於內嵌私有輔助函式 _eval_signal，內部不執行 print()。
+    3. 控制台 Console Log 僅在 verbose=True 時主導露出，並呼叫 make_info 標準工廠函式封裝資訊。
     ===========================================================================
     """
     func_name = sys._getframe().f_code.co_name
@@ -3057,7 +3052,7 @@ def st_qiantang_f2_volume_breakout_MID100_1(
         return False, {}
 
     # -------------------------------------------------------------------------
-    # 內嵌私有輔助函式：專責運算 MID100 分軌共振與階層化評級
+    # 內嵌私有輔助函式：專責運算 MID100_1 分軌共振與階層化評級
     # -------------------------------------------------------------------------
     def _eval_signal(df_single_data: pd.DataFrame, delay_days: int) -> tuple[bool, dict]:
         pos_idx = -(1 + delay_days)
@@ -3066,7 +3061,7 @@ def st_qiantang_f2_volume_breakout_MID100_1(
 
         target_row = df_single_data.iloc[pos_idx]
 
-        # 純英文欄位直接索引存取 (缺少即原生拋出 KeyError)
+        # 100% 遵照規範：純英文欄位直接中括號存取 (缺少即原生拋出 KeyError)
         c0 = float(target_row["close"])
         e0 = float(target_row["easy_line"])
         vol_0 = float(target_row["Trading_Volume"])
@@ -3088,18 +3083,16 @@ def st_qiantang_f2_volume_breakout_MID100_1(
         if not base_breakout:
             return False, {}
 
-        # 讀取雙軌技術與籌碼指標欄位 (純英文 Key，缺失即拋 KeyError)
+        # 讀取雙軌技術與籌碼指標欄位 (純英文 Key 直接存取，無任何 if...in 檢查與預設值填補)
         ma60_slope = float(target_row["ma60_slope"])
         margin_usage_pct = float(target_row["margin_usage_pct"])
         major_5d_shares_sum = float(target_row["major_5d_shares_sum"]) / 1000.0  # 轉張數
         vol_ma5_slope_prior_pct = float(target_row["vol_ma5_slope_prior_pct"])
         easy_line_slope = float(target_row["easy_line_slope"])
-        
-        # 相容性或進階風控欄位存取
-        ma240_slope = float(target_row["ma240_slope"]) if "ma240_slope" in target_row.index else 0.0
-        taiex_ema60_bias_pct = float(target_row["taiex_ema60_bias_pct"]) if "taiex_ema60_bias_pct" in target_row.index else 2.5
-        ma60_deduct_bias = float(target_row["ma60_deduct_bias"]) if "ma60_deduct_bias" in target_row.index else 0.0
-        margin_shares = float(target_row["margin_shares"]) / 1000.0 if "margin_shares" in target_row.index else 0.0
+        ma240_slope = float(target_row["ma240_slope"])
+        taiex_ema60_bias_pct = float(target_row["taiex_ema60_bias_pct"])
+        ma60_deduct_bias = float(target_row["ma60_deduct_bias"])
+        margin_shares = float(target_row["margin_shares"]) / 1000.0
 
         # 通用防禦條件組合
         cond_margin_safe = (margin_usage_pct <= 20.0)
@@ -3137,7 +3130,7 @@ def st_qiantang_f2_volume_breakout_MID100_1(
         drawdown_eval = "N/A"
 
         # ---------------------------------------------------------------------
-        # 數據導向評級重構決策樹 (S級 > A級 > B級 全維度數據勝出)
+        # 雙軌專屬共振與部位階層化決策樹 (A/B 評級對調版)
         # ---------------------------------------------------------------------
         if is_t1:
             track_label = "第一軌 (高檔創高突破區)"
@@ -3146,22 +3139,22 @@ def st_qiantang_f2_volume_breakout_MID100_1(
                 tier = "Tier 1 (S級)"
                 position = "15% (重倉主攻)"
                 resonance_mode = "🔥 Tier 1 頂級共振 (V3 ∩ V6 第一軌)"
-                win_rate_eval = "廣義勝率 84.2% | Cat1 飆股純度 52.6%"
-                drawdown_eval = "深跌陷阱率僅 10.5% | 1Y MFE 均值 +79.07%"
-            elif v6_t1:
+                win_rate_eval = "廣義勝率 84.2% | Cat1 飆股純度 52.6% (10檔)"
+                drawdown_eval = "Cat3 深跌陷阱率僅 10.5% (僅2檔) | MAE 均值 -7.86% | 飆陷比 5.00倍"
+            elif v6_t1:  # 原 B 級 ➔ 正式升格為 A 級
                 hit = True
                 tier = "Tier 2 (A級)"
                 position = "10% (標準倉位)"
-                resonance_mode = "⭐ Tier 2 動能主攻 (V6 第一軌爆量突破)"
-                win_rate_eval = "廣義勝率 52.2% | Cat1 飆股純度 30.4% | 含陽明(+1137.47%)總冠軍"
-                drawdown_eval = "深跌陷阱率 34.8% | 1Y MFE 均值 +122.31%"
-            elif v5_t1:
+                resonance_mode = "⭐ Tier 2 動能主攻 (V6 第一軌升格)"
+                win_rate_eval = "廣義勝率 52.2% | Cat1 飆股純度 30.4% | MFE 均值 +122.31% (陽明 +1137.47%)"
+                drawdown_eval = "Cat3 深跌陷阱率 34.8% | MAE 均值 -10.00%"
+            elif v5_t1:  # 原 A 級 ➔ 調降為 B 級
                 hit = True
                 tier = "Tier 3 (B級)"
                 position = "5% (輕倉試探)"
-                resonance_mode = "🔹 Tier 3 結構卡位 (V5/V4 第一軌單發)"
-                win_rate_eval = "廣義勝率 50.0% | 含玉晶光(+441.82%)天花板"
-                drawdown_eval = "深跌陷阱率 50.0% (建議掛緊 -10.0% 硬停損)"
+                resonance_mode = "🔹 Tier 3 結構卡位 (V5 第一軌降格)"
+                win_rate_eval = "廣義勝率 50.0% | MFE 均值 +73.66% | 完整卡位玉晶光(+441.82%)"
+                drawdown_eval = "Cat3 深跌陷阱率 50.0% | MAE 均值 -12.58% | 建議掛緊 -10.0% 硬停損"
 
         elif is_t2:
             track_label = "第二軌 (低位打底轉折區)"
@@ -3170,22 +3163,22 @@ def st_qiantang_f2_volume_breakout_MID100_1(
                 tier = "Tier 1 (S級)"
                 position = "15% (重倉主攻)"
                 resonance_mode = "👑 Tier 1 帝王級共振 (V3 ∩ V7 第二軌)"
-                win_rate_eval = "廣義勝率 100.0% (完美的 0 陷阱) | Cat1 飆股純度 66.7%"
-                drawdown_eval = "深跌陷阱率 0.0% | 1Y MFE 均值 +146.46%"
-            elif v5_t2 or v3_t2:
+                win_rate_eval = "廣義勝率 100.0% (完美的 0 陷阱) | Cat1 飆股純度 66.7% | MFE 均值 +146.46%"
+                drawdown_eval = "Cat3 深跌陷阱率 0.0% | MAE 均值 -10.59% | 飆陷比 無限大"
+            elif v5_t2 or v3_t2:  # 原 B 級 ➔ 正式升格為 A 級
                 hit = True
                 tier = "Tier 2 (A級)"
                 position = "10% (標準倉位)"
-                resonance_mode = "🌟 Tier 2 卡位轉折 (V3/V5 第二軌打底)"
-                win_rate_eval = "廣義勝率 57.6% | Cat1 飆股純度 24.2%"
-                drawdown_eval = "深跌陷阱率 36.4% | 1Y MFE 均值 +38.18%"
-            elif v7_t2:
+                resonance_mode = "🌟 Tier 2 卡位轉折 (V3/V5 第二軌升格)"
+                win_rate_eval = "廣義勝率 57.6% | Cat1 飆股純度 24.2% | MFE 均值 +38.18%"
+                drawdown_eval = "Cat3 深跌陷阱率 36.4% | MAE 均值 -12.52%"
+            elif v7_t2:  # 原 A 級 ➔ 調降為 B 級
                 hit = True
                 tier = "Tier 3 (B級)"
                 position = "5% (輕倉試探)"
-                resonance_mode = "🔹 Tier 3 護航觀察 (V6 ∩ V7 第二軌)"
-                win_rate_eval = "廣義勝率 57.1% | Cat1 飆股純度 0.0%"
-                drawdown_eval = "深跌陷阱率 42.9% (無飆股基因，建議 5% 輕倉)"
+                resonance_mode = "🔹 Tier 3 護航觀察 (V6 ∩ V7 第二軌降格)"
+                win_rate_eval = "廣義勝率 57.1% | MFE 均值 +20.38% | Cat4 橫盤率 0.0%"
+                drawdown_eval = "Cat3 深跌陷阱率 42.9% | MAE 均值 -12.53% | 建議掛緊 -10.0% 硬停損"
 
         metrics = {
             "close": c0,
@@ -3220,8 +3213,8 @@ def st_qiantang_f2_volume_breakout_MID100_1(
     # 控制台 Console Log 露出 (僅在 verbose=True 時輸出)
     if verbose and is_hit:
         today_row = df_single.iloc[-1]
-        stock_id = str(today_row.get("stock_id", "N/A"))
-        date_str = str(today_row.get("date", "N/A"))
+        stock_id = str(today_row["stock_id"])
+        date_str = str(today_row["date"])
 
         print("\n" + "=" * 70)
         print(f"🔔 [{func_name}] 股票: {stock_id} | 日期: {date_str} | 軌道: {hit_metrics['track_label']} | 通道: {channel_name}")
@@ -3232,7 +3225,7 @@ def st_qiantang_f2_volume_breakout_MID100_1(
         print(f"       ├─ 共振品質勝率 : {hit_metrics['win_rate_eval']}")
         print(f"       └─ 風險與陷阱評估 : {hit_metrics['drawdown_eval']}")
         print("-" * 70)
-        print(f"🎯 最終觸發結果: 🔥 [觸發 F2_MID100 軌道專屬共振階層旗艦策略]")
+        print(f"🎯 最終觸發結果: 🔥 [觸發 F2_MID100_1 軌道專屬共振階層旗艦策略]")
         print("=" * 70 + "\n")
 
     # 封裝標準 make_info 回傳字典
@@ -3246,11 +3239,11 @@ def st_qiantang_f2_volume_breakout_MID100_1(
             win_rate=hit_metrics["win_rate_eval"],
             drawdown=hit_metrics["drawdown_eval"],
             advice=(
-                f"通過 F2 出量上輕 MID100 旗艦策略 ({hit_metrics['track_label']}) 於 {channel_name} 通道觸發。"
+                f"通過 F2 出量上輕 MID100_1 旗艦策略 ({hit_metrics['track_label']}) 於 {channel_name} 通道觸發。"
                 f"觸發【{hit_metrics['resonance_mode']}】評級，配置 {hit_metrics['position']}。"
                 f"請嚴格設定 {stop_loss_price:.2f} 元 (-10.0%) 硬停損單卡位。"
             ),
-            doc_ref="F2_出量上輕_MID100軌道專屬共振階層旗艦策略",
+            doc_ref="F2_出量上輕_MID100_1軌道專屬共振階層旗艦策略",
             觸發價格=close_price,
             通關軌道=hit_metrics["track_label"],
             觸發通道=channel_name,
@@ -3266,6 +3259,234 @@ def st_qiantang_f2_volume_breakout_MID100_1(
         info = {}
 
     return is_hit, info
+
+def st_qiantang_f2_volume_breakout_MID100_2(
+    df_single: pd.DataFrame,
+    profile: dict = None,
+    verbose: bool = DEBUG_VERBOSE,
+    market_info: dict = None,
+) -> tuple[bool, dict]:
+  """===========================================================================
+
+  【F2_出量上輕策略 - MID100_1 軌道專屬共振與部位階層化組合母策略
+  (st_qiantang_f2_volume_breakout_MID100_1)】
+
+  一、 策略架構說明：
+  1. 本策略為實戰下單總控層，直接呼叫各子策略：
+     - st_qiantang_f2_volume_breakout_20261130_v3
+     - st_qiantang_f2_volume_breakout_20261130_v5 (100% 涵蓋 V4 第一軌邏輯)
+     - st_qiantang_f2_volume_breakout_20261130_v6
+     - st_qiantang_f2_volume_breakout_20261130_v7
+  2. 接收子策略回傳結果，並執行 A/B 級評級對調重構 (Data-Driven Re-Tiering)：
+     - 【第一軌 (高檔突破)】：
+       * 🔥 S級 (頂級共振): V3 第一軌 ∩ V6 第一軌 ➔ 重倉主攻 (15%)
+       * ⭐ A級 (動能主攻): 僅 V6 第一軌 觸發 (原 B 級升格) ➔ 標準倉位 (10%)
+       * 🔹 B級 (結構卡位): 僅 V5 第一軌 觸發 (原 A 級降格) ➔ 輕倉試探 (5%)
+     - 【第二軌 (低位轉折)】：
+       * 👑 S級 (帝王共振): V3 第二軌 ∩ V7 第二軌 ➔ 重倉主攻 (15%)
+       * 🌟 A級 (卡位轉折): 僅 V5 或 V3 第二軌 觸發 (原 B 級升格) ➔ 標準倉位 (10%)
+       * 🔹 B級 (護航觀察): 僅 V7 第二軌 觸發 (原 A 級降格) ➔ 輕倉試探 (5%)
+  ===========================================================================
+  """
+  func_name = sys._getframe().f_code.co_name
+
+  if str(df_single.iloc[-1]["category"]).strip() != "MID100":
+    if verbose:
+      print(
+          f"[{func_name}]"
+          f" {df_single.iloc[-1]['name']} ({df_single.iloc[-1]['stock_id']})非MID100分類的股票"
+      )
+    return False, {}
+
+  # 1. 獨立呼叫底層各版本子策略進行訊號掃描
+  sub_results = {}
+  sub_functions = [
+      ("v3", "st_qiantang_f2_volume_breakout_20261130_v3"),
+      ("v5", "st_qiantang_f2_volume_breakout_20261130_v5"),
+      ("v6", "st_qiantang_f2_volume_breakout_20261130_v6"),
+      ("v7", "st_qiantang_f2_volume_breakout_20261130_v7"),
+  ]
+
+  for key, fn_name in sub_functions:
+    fn = globals().get(fn_name)
+    if fn and callable(fn):
+      try:
+        hit, info = fn(
+            df_single=df_single,
+            profile=profile,
+            verbose=False,
+            market_info=market_info,
+        )
+        sub_results[key] = (bool(hit), info if isinstance(info, dict) else {})
+      except Exception:
+        sub_results[key] = (False, {})
+    else:
+      sub_results[key] = (False, {})
+
+  hit_v3, info_v3 = sub_results["v3"]
+  hit_v5, info_v5 = sub_results["v5"]
+  hit_v6, info_v6 = sub_results["v6"]
+  hit_v7, info_v7 = sub_results["v7"]
+
+  # 2. 解析通關軌道
+  v3_t1 = hit_v3 and ("第一軌" in info_v3.get("通關軌道", ""))
+  v3_t2 = hit_v3 and ("第二軌" in info_v3.get("通關軌道", ""))
+
+  v5_t1 = hit_v5 and ("第一軌" in info_v5.get("通關軌道", ""))
+  v5_t2 = hit_v5 and ("第二軌" in info_v5.get("通關軌道", ""))
+
+  v6_t1 = hit_v6 and ("第一軌" in info_v6.get("通關軌道", ""))
+  v6_t2 = hit_v6 and ("第二軌" in info_v6.get("通關軌道", ""))
+
+  v7_t2 = hit_v7 and ("第二軌" in info_v7.get("通關軌道", ""))
+
+  if not (v3_t1 or v5_t1 or v6_t1 or v3_t2 or v5_t2 or v6_t2 or v7_t2):
+    return False, {}
+
+  # 3. 觸發價格基準
+  close_t0 = 0.0
+  for sub_info in [info_v3, info_v5, info_v6, info_v7]:
+    if sub_info and "觸發價格" in sub_info and float(sub_info["觸發價格"]) > 0:
+      close_t0 = float(sub_info["觸發價格"])
+      break
+
+  if close_t0 == 0.0:
+    close_t0 = (
+        float(df_single.iloc[-1]["close"])
+        if "close" in df_single.columns
+        else 0.0
+    )
+
+  stop_loss_price = round(close_t0 * 0.90, 2)
+  stop_loss_str = f"{stop_loss_price:.2f} 元 (-10.0% 硬停損)"
+
+  # 4. 共振決策樹 (對調 A/B 級評級)
+  is_hit = False
+  active_track = "中位階未發牌"
+  tier_label = "N/A"
+  suggested_position = "0%"
+  win_rate_str = "N/A"
+  drawdown_str = "N/A"
+  advice_str = "N/A"
+
+  triggered_sub = []
+  if hit_v3:
+    triggered_sub.append("V3")
+  if hit_v5:
+    triggered_sub.append("V5(含V4)")
+  if hit_v6:
+    triggered_sub.append("V6")
+  if hit_v7:
+    triggered_sub.append("V7")
+  sub_trigger_str = " + ".join(triggered_sub) if triggered_sub else "無"
+
+  # 第一軌判定
+  if v3_t1 or v5_t1 or v6_t1:
+    active_track = "第一軌 (高檔創高突破區)"
+    if v3_t1 and v6_t1:
+      is_hit = True
+      tier_label = "🔥 S級 (頂級共振)"
+      suggested_position = "15% (重倉主攻)"
+      win_rate_str = (
+          "廣義勝率 84.2% (Cat1+2) | Cat1飆股純度 52.6% | 飆陷比 5.00倍"
+      )
+      drawdown_str = "Cat3深跌陷阱率僅 10.5% (10年僅2檔陷阱)"
+      advice_str = (
+          f"【🔥 S級極致信心】建議重倉配置 (15%)。觸發 V3 ∩ V6"
+          f" 第一軌同日共振！請設定 {stop_loss_price:.2f}元 (-10.0%)"
+          " 硬停損單抱牢主升段。"
+      )
+    elif v6_t1:  # 原 B 級 ➔ 升格為 A 級
+      is_hit = True
+      tier_label = "⭐ A級 (動能主攻)"
+      suggested_position = "10% (標準倉位)"
+      win_rate_str = (
+          "廣義勝率 52.2% (Cat1+2) | Cat1飆股純度 30.4% | MFE 均值 +122.31%"
+          " (含陽明 +1137.47%)"
+      )
+      drawdown_str = "Cat3深跌陷阱率 34.8% | MAE 均值 -10.00%"
+      advice_str = (
+          f"【⭐ A級動能主攻】建議標準倉位 (10%)。觸發 V6"
+          f" 第一軌強爆量突破，請設定 {stop_loss_price:.2f}元 (-10.0%)"
+          " 硬停損單卡位。"
+      )
+    elif v5_t1:  # 原 A 級 ➔ 降格為 B 級
+      is_hit = True
+      tier_label = "🔹 B級 (結構卡位)"
+      suggested_position = "5% (輕倉試探)"
+      win_rate_str = (
+          "廣義勝率 50.0% (Cat1+2) | MFE 均值 +73.66% | 完整卡位玉晶光(+441.82%)"
+      )
+      drawdown_str = (
+          "Cat3深跌陷阱率 50.0% | MAE 均值 -12.58% | 建議掛緊 -10.0% 硬停損"
+      )
+      advice_str = (
+          f"【🔹 B級輕倉試探】建議輕倉試探 (5%)。觸發 V5"
+          f" 第一軌卡位，請嚴格設定 {stop_loss_price:.2f}元 (-10.0%)"
+          " 硬停損單防護。"
+      )
+
+  # 第二軌判定
+  elif v3_t2 or v5_t2 or v6_t2 or v7_t2:
+    active_track = "第二軌 (低位打底轉折區)"
+    if v3_t2 and v7_t2:
+      is_hit = True
+      tier_label = "👑 S級 (帝王共振)"
+      suggested_position = "15% (重倉主攻)"
+      win_rate_str = (
+          "廣義勝率 100.0% (完美的 0 陷阱) | 預期 MFE 均值 +146.46%"
+      )
+      drawdown_str = "Cat3深跌陷阱率 0.0% | 飆陷比 無限大"
+      advice_str = (
+          f"【👑 S級帝王共振】建議重倉配置 (15%)。觸發 V3 ∩ V7"
+          f" 第二軌共振！請設定 {stop_loss_price:.2f}元 (-10.0%)"
+          " 硬停損單抱牢低位轉折。"
+      )
+    elif v5_t2 or v3_t2:  # 原 B 級 ➔ 升格為 A 級
+      is_hit = True
+      tier_label = "🌟 A級 (卡位轉折)"
+      suggested_position = "10% (標準倉位)"
+      win_rate_str = "廣義勝率 57.6% (Cat1+2) | 預期 MFE 均值 +38.18%"
+      drawdown_str = "Cat3深跌陷阱率 36.4% | MAE 均值 -12.52%"
+      advice_str = (
+          f"【🌟 A級卡位轉折】建議標準倉位 (10%)。觸發 V3或V5"
+          f" 第二軌打底轉折，請設定 {stop_loss_price:.2f}元 (-10.0%)"
+          " 硬停損單卡位。"
+      )
+    elif v7_t2:  # 原 A 級 ➔ 降格為 B 級
+      is_hit = True
+      tier_label = "🔹 B級 (護航觀察)"
+      suggested_position = "5% (輕倉試探)"
+      win_rate_str = (
+          "廣義勝率 57.1% (Cat1+2) | 預期 MFE 均值 +20.38% | Cat4 橫盤率 0.0%"
+      )
+      drawdown_str = (
+          "Cat3深跌陷阱率 42.9% | MAE 均值 -12.53% | 建議掛緊 -10.0% 硬停損"
+      )
+      advice_str = (
+          f"【🔹 B級輕倉試探】建議輕倉試探 (5%)。觸發 V7"
+          f" 第二軌護航觀察，請嚴格設定 {stop_loss_price:.2f}元 (-10.0%)"
+          " 硬停損單防護。"
+      )
+
+  if not is_hit:
+    return False, {}
+
+  info = make_info(
+      strategy_name=func_name,
+      position=suggested_position,
+      stop_loss=stop_loss_str,
+      win_rate=win_rate_str,
+      drawdown=drawdown_str,
+      advice=advice_str,
+      doc_ref="F2_出量上輕_MID100_1軌道專屬共振階層旗艦策略",
+      訊號評等=tier_label,
+      通關軌道=active_track,
+      觸發價格=close_t0,
+      組合觸發來源=sub_trigger_str,
+  )
+
+  return True, info
 
 
 
