@@ -50,6 +50,7 @@ from strategy.qiantang_strategies import (
     st_qiantang_f2_volume_breakout_20261130_v6,
     st_qiantang_f2_volume_breakout_20261130_v7,
     st_qiantang_f2_volume_breakout_MID100,
+    st_qiantang_f2_volume_breakout_MID100_1,
 
     st_qiantang_f2_volume_breakout_1206,
     st_qiantang_f2_volume_breakout_1206_1,
@@ -149,21 +150,22 @@ TEST_QIANTANG_STRATEGY = [
     #st_qiantang_f2_volume_breakout_1128, #從st_qiantang_f2_volume_breakout重新優化T-2, 刪除CAT 3股
     #st_qiantang_f2_volume_breakout_20261130, #依照Gemini的實戰判斷決策樹總結開發的新策略
     
-    #st_qiantang_f2_volume_breakout_20261130_v3,
-    #st_qiantang_f2_volume_breakout_20261130_v4,
-    #st_qiantang_f2_volume_breakout_20261130_v5,
-    #st_qiantang_f2_volume_breakout_20261130_v6,
+    st_qiantang_f2_volume_breakout_20261130_v3,
+    st_qiantang_f2_volume_breakout_20261130_v4,
+    st_qiantang_f2_volume_breakout_20261130_v5,
+    st_qiantang_f2_volume_breakout_20261130_v6,
     st_qiantang_f2_volume_breakout_20261130_v7,
-    #st_qiantang_f2_volume_breakout_MID100,   
+    st_qiantang_f2_volume_breakout_MID100,
+    st_qiantang_f2_volume_breakout_MID100_1,
 
     #st_qiantang_f2_volume_breakout_1127, #優化T-2, 刪除CAT 3股, 失敗
     #st_qiantang_f2_volume_breakout_20261130_v2,    
     #st_qiantang_f2_volume_breakout_20260930_3,
     #st_qiantang_f2_volume_breakout_20260930_2,
     #st_qiantang_f2_volume_breakout_20260930_1,
-    st_qiantang_f2_volume_breakout_20260930,
-    st_qiantang_f2_volume_breakout_1206,
-    st_qiantang_f2_volume_breakout_1206_1,
+    #%st_qiantang_f2_volume_breakout_20260930,
+    #%st_qiantang_f2_volume_breakout_1206,
+    #%st_qiantang_f2_volume_breakout_1206_1,
 
 
 
@@ -223,18 +225,18 @@ TEST_QIANTANG_STRATEGY = [
 
 CHOSEN_SOURCE = "fm"
 
-
+"""
 TEST_START_DATE = "2015-01-01"  # 測試起始日期 (YYYY-MM-DD) 預設 2015-01-01
 TEST_END_DATE = "2019-12-31"    # 測試結束日期 (YYYY-MM-DD) 2025-9-30   2019-12-31
 
-"""
+
 TEST_START_DATE = "2020-01-01"  # 測試起始日期 (YYYY-MM-DD) 預設 2015-01-01
 TEST_END_DATE = "2025-09-30"    # 測試結束日期 (YYYY-MM-DD) 2025-9-30   2019-12-31
-
+"""
 
 TEST_START_DATE = "2015-01-01"  # 測試起始日期 (YYYY-MM-DD) 預設 2015-01-01
 TEST_END_DATE = "2025-09-30"    # 測試結束日期 (YYYY-MM-DD) 2025-9-30   2019-12-31
-"""
+
 
 DAYS_BEFORE = 400               # 歷史技術指標計算緩衝天數, 配合某些策略要T+N日, 故從365天向前增加至400
 
@@ -263,8 +265,8 @@ STOCK_MODE = "csv"
 #STOCK_INPUT = os.getenv("STOCK_FILES", "data/MID100.csv")
 #STOCK_INPUT = "data/TestData/qiantang_mid100_hot.csv"
 #STOCK_INPUT = "data/ICDesignList.csv,data/MID100.csv,data/TW50.csv"
-STOCK_INPUT = "data/TW50.csv"
-#STOCK_INPUT = "data/MID100.csv"
+#%STOCK_INPUT = "data/TW50.csv"
+STOCK_INPUT = "data/MID100.csv"
 #STOCK_INPUT = "data/ICDesignList.csv"
 
 
