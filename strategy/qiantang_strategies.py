@@ -6622,7 +6622,8 @@ def st_qiantang_f2_volume_breakout_20260930_1(
 
     info = {
         '選股策略': func_name,
-        '操作建議': '成交金額與量能同步暴增，主力資金強勢進駐並站上輕鬆線，多頭續航力高。',
+        #'操作建議': '成交金額與量能同步暴增，主力資金強勢進駐並站上輕鬆線，多頭續航力高。',
+        '操作建議': '',
         '成交金額億': round(turnover_0, 2),
         '觸發模式': '模式A(大中型)' if mode_a else ('模式B(中小型/IC設計)' if mode_b else '未觸發')
     } if is_hit else {}
@@ -6695,8 +6696,9 @@ def st_qiantang_f2_volume_breakout_20260930(
         print("=" * 55 + "\n")
 
     info = {
-        '選股公式': func_name,
-        '操作建議': '成交量呈幾何倍數暴增，量能強勢突破並站上輕鬆線，多頭起漲動能極強。'
+        #'選股公式': func_name,
+        #'操作建議': '成交量呈幾何倍數暴增，量能強勢突破並站上輕鬆線，多頭起漲動能極強。'
+        '操作建議': '略'
     } if is_hit else {}
 
     return is_hit, info
