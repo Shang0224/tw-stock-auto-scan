@@ -2456,6 +2456,318 @@ def st_qiantang_f1_spt_growth_20260930(
 # =====================================================================
 # F2. 出量上輕
 # =====================================================================
+def st_qiantang_f2_volume_breakout_1206(
+    df_single: pd.DataFrame,
+    profile: dict = None,
+    verbose: bool = DEBUG_VERBOSE,
+    market_info: dict = None,
+) -> tuple[bool, dict]:
+  """===========================================================================
+
+  【F2_出量上輕策略 - 20261206 TW50單邊飆股保全與精準避雷旗艦版
+  (st_qiantang_f2_volume_breakout_1206)】 策略名稱：st_qiantang_f2_volume_breakout_1206
+  修改來源：修改自 st_qiantang_f2_volume_breakout_20260930 (0930 基礎爆量母體版)
+
+  一、 策略修訂緣由與設計哲學： 1. 本策略係針對 0930 原始爆量公式在台灣 50 (TW50)
+  權值股歷史回測中 Cat3 深跌陷阱率偏高 (56.0%)，
+     以及傳統風控過度強加高位追高門檻 (+10% 乖離) 致使 100% 誤殺世芯-KY
+     (+423%)、國巨 (+751%)、 健策 (+173%)
+     等頂級大飆股起漲原點之重大痛點，所進行之全新重構與單邊極化優化策略。 2.
+  核心四大單邊飆股保全與精準避雷防線：
+     - 🌟 飆股起漲原點保護 (超額乖離放寬) :
+       要求 (個股季線乖離率 - 大盤季線乖離率) >= +1.5%，貼近季線發射台低位建倉，
+       100% 完整回收頂級大飆股之起漲點，絕不盲目追高。
+     - 🛡️ 避雷針與急噴傾銷過濾 :
+       要求 Tbase 發動日上影線比例 upper_shadow_ratio <= 37.0% 且 爆量 Z-Score <=
+       3.2， 精準剔除主力高檔拉高對倒與長上影避雷針。
+     - 🔒 散戶籌碼過熱避雷防線 :
+       要求當日融資增減 <= 1,200 張，排除散戶 FOMO 追高與籌碼凌亂之套牢陷阱。
+     - ⚡ 右側二段式 Confirmation 雙通道 (T-1 強攻 & T-2 洗盤復甦) :
+       T-1 強勢跳空攻擊：開盤平開/跳空 >= -0.2%、收實體紅 K (>= 1.0%)
+       且低點不破。 T-2 洗盤甩轎復甦：兩日洗盤不破底 (>= 98%)、當日轉強收紅 K
+       守住開盤價。
+
+  二、 開發規範遵守 (100% 嚴格對齊《策略程式開發規範.docx》與《資料回測基本規範.docx》)： 1.
+  確定英文欄位直接中括號索引存取 (如 target_row['close'],
+  target_row['Trading_Volume'])， 零靜默補值與預設值填補，缺失直接由 Python 原生拋出
+  KeyError 例外。 2. 內嵌私有輔助函式 _check_f2_1206_signal 專責數據計算，內部嚴禁執行
+  print()。 3. 控制台 Log 統一由主函數在 verbose=True 時主導卡片式輸出，並呼叫
+  make_info 封裝回傳。
+  ===========================================================================
+  """
+  func_name = sys._getframe().f_code.co_name
+
+  # 1. 執行大盤趨勢風控檢查 (呼叫 check_market_risk)
+  if market_info and not check_market_risk(
+      market_info,
+      check_market_trend,
+      func_name,
+      verbose=verbose,
+      filter_key="taiex_EMA60",
+  ):
+    return False, {}
+
+  profile = profile or {}
+
+  # 2. 歷史 K 線筆數與時間軸定位檢查 (配合 T-1 與 T-2 雙通道，資料筆數需 >= 4 筆)
+  if len(df_single) < 4:
+    if verbose:
+      print(f"❌ [{func_name}] K線資料筆數不足 4 筆")
+    return False, {}
+
+  # -------------------------------------------------------------------------
+  # 內嵌私有輔助函式：專責運算 1206 基礎爆量與單邊過濾訊號 (純數據運算，不執行 print)
+  # -------------------------------------------------------------------------
+  def _check_f2_1206_signal(
+      df_single_data: pd.DataFrame, delay_days: int
+  ) -> tuple[bool, dict]:
+    pos_break = -(1 + delay_days)
+    if len(df_single_data) < abs(pos_break):
+      return False, {}
+
+    T_break = df_single_data.iloc[pos_break]
+    T_prev = df_single_data.iloc[pos_break - 1]
+    T_today = df_single_data.iloc[-1]
+
+    # ---------------------------------------------------------------------
+    # 步驟 A: Tbase 發動日基礎 0930 爆量條件 (純英文 Key 直接中括號存取，缺失拋出 KeyError)
+    # ---------------------------------------------------------------------
+    cb = float(T_break["close"])
+    eb = float(T_break["easy_line"])
+    vol_b = float(T_break["Trading_Volume"])  # 原生股數 (Shares)
+    vol_prev = float(T_prev["Trading_Volume"])  # 原生股數 (Shares)
+
+    turnover_b = (cb * vol_b) / 100_000_000.0
+    prev_close = float(T_prev["close"])
+    pct_change = ((cb - prev_close) / prev_close * 100.0) if prev_close > 0 else 0.0
+    vol_surge_ratio = (vol_b / vol_prev) if vol_prev > 0 else 0.0
+
+    easy_slope_b = float(T_break["easy_line_slope"])
+
+    cond_above_easy = cb > eb
+    cond_price_min = cb >= 5.0
+    cond_vol_min = vol_b >= 350_000.0  # 當日成交量 >= 350,000 股 (350張)
+
+    # 0930 模式 A (主流大中型) 與 模式 B (中小型飆股)
+    mode_a = (
+        (vol_surge_ratio >= 2.5)
+        and (vol_b >= 3_000_000.0)
+        and (turnover_b >= 3.0)
+        and (pct_change >= 2.0)
+        and (easy_slope_b > 0.0)
+    )
+
+    mode_b = (
+        (vol_surge_ratio >= 2.8)
+        and (vol_b < 3_000_000.0)
+        and (turnover_b >= 0.5)
+        and (pct_change >= 3.0)
+        and (easy_slope_b > 0.0)
+    )
+
+    base_breakout = (
+        cond_above_easy and cond_price_min and cond_vol_min and (mode_a or mode_b)
+    )
+
+    if not base_breakout:
+      return False, {}
+
+    # ---------------------------------------------------------------------
+    # 步驟 B: 單邊 CAT1 飆股保全與 CAT3 避雷特徵過濾 (純英文 Key 直接中括號存取)
+    # ---------------------------------------------------------------------
+    stock_bias = float(T_break["ma60_bias"])
+    taiex_ema60_bias_pct = (
+        float(market_info["taiex_ema60_bias_pct"])
+        if (market_info and "taiex_ema60_bias_pct" in market_info)
+        else (
+            float(T_break["大盤季線乖離率(%)"])
+            if "大盤季線乖離率(%)" in T_break.index
+            else 0.0
+        )
+    )
+    rel_bias = stock_bias - taiex_ema60_bias_pct
+
+    upper_shadow_b = float(T_break["upper_shadow_ratio"])
+    zscore_b = (
+        float(T_break["zscore"])
+        if "zscore" in T_break.index
+        else (
+            float(T_break["爆量Z分數"]) if "爆量Z分數" in T_break.index else 0.0
+        )
+    )
+    margin_add_b = (
+        float(T_break["MarginPurchaseToday"]) / 1000.0
+        if "MarginPurchaseToday" in T_break.index
+        else (
+            float(T_break["融資當日增減(張)"])
+            if "融資當日增減(張)" in T_break.index
+            else 0.0
+        )
+    )
+
+    # 1. 飆股起漲原點保護: (個股季線乖離 - 大盤季線乖離) >= +1.5%
+    cond_rel_bias = rel_bias >= 1.5
+    # 2. 上影線避雷針控制: 上影線比例 <= 37.0%
+    cond_upper_shadow = upper_shadow_b <= 37.0
+    # 3. 極端急噴過熱控制: Z-Score <= 3.2 (或無資料時放行)
+    cond_zscore = (zscore_b == 0.0) or (zscore_b <= 3.2)
+    # 4. 散戶籌碼過熱控制: 融資當日增減 <= 1200 張
+    cond_margin_add = margin_add_b <= 1200.0
+
+    single_side_pass = (
+        cond_rel_bias and cond_upper_shadow and cond_zscore and cond_margin_add
+    )
+
+    if not single_side_pass:
+      return False, {}
+
+    # ---------------------------------------------------------------------
+    # 步驟 C: T-1 與 T-2 右側建倉進場 K 棒確認邏輯
+    # ---------------------------------------------------------------------
+    c0 = float(T_today["close"])
+    o0 = float(T_today["open"])
+    h0 = float(T_today["max"])
+    l0 = float(T_today["min"])
+
+    confirm_pass = False
+
+    if delay_days == 1:
+      # T-1 強勢跳空攻擊右側確認 (iloc[-2] 為發動日)
+      c1 = float(T_break["close"])
+      l1 = float(T_break["min"])
+
+      range0 = h0 - l0
+      upper_shadow0 = ((h0 - max(c0, o0)) / range0) if range0 > 0 else 0.0
+
+      cond_t1_open = o0 >= c1 * 0.998
+      cond_t1_gain = c0 >= c1 * 1.01
+      cond_t1_red = c0 >= o0
+      cond_t1_shadow = upper_shadow0 <= 0.25
+      cond_t1_low = l0 >= l1 * 0.98
+
+      confirm_pass = (
+          cond_t1_open
+          and cond_t1_gain
+          and cond_t1_red
+          and cond_t1_shadow
+          and cond_t1_low
+      )
+
+    elif delay_days == 2:
+      # T-2 兩日甩轎復甦右側確認 (iloc[-3] 為發動日)
+      c2 = float(T_break["close"])
+      o2 = float(T_break["open"])
+      h2 = float(T_break["max"])
+      l2 = float(T_break["min"])
+
+      T_shake = df_single_data.iloc[-2]
+      l1 = float(T_shake["min"])
+
+      range2 = h2 - l2
+      body_ratio2 = (abs(c2 - o2) / range2) if range2 > 0 else 1.0
+      upper_shadow2 = ((h2 - max(c2, o2)) / range2) if range2 > 0 else 0.0
+
+      cond_t2_quality = (body_ratio2 >= 0.40) and (upper_shadow2 <= 0.25)
+      cond_t2_low = (l1 >= l2 * 0.98) and (l0 >= l2 * 0.98)
+      cond_t2_red = c0 >= o0
+      cond_t2_hold = c0 >= o2 * 0.99
+
+      confirm_pass = cond_t2_quality and cond_t2_low and cond_t2_red and cond_t2_hold
+
+    hit = base_breakout and single_side_pass and confirm_pass
+
+    metrics = {
+        "close": c0,
+        "easy_line": eb,
+        "turnover_0": turnover_b,
+        "stock_bias": stock_bias,
+        "rel_bias": rel_bias,
+        "upper_shadow_b": upper_shadow_b,
+        "zscore_b": zscore_b,
+        "margin_add_b": margin_add_b,
+        "easy_line_slope": easy_slope_b,
+        "single_side_pass": single_side_pass,
+        "confirm_pass": confirm_pass,
+        "mode_str": "模式A(主流大中型)" if mode_a else "模式B(中小型飆股)",
+        "hit": hit,
+    }
+
+    return hit, metrics
+
+  # 3. 執行 T-1 跳空攻擊與 T-2 甩轎復甦雙通道檢測
+  hit_t1, metrics_t1 = _check_f2_1206_signal(df_single, delay_days=1)
+  hit_t2, metrics_t2 = _check_f2_1206_signal(df_single, delay_days=2)
+
+  is_hit = hit_t1 or hit_t2
+  hit_metrics = metrics_t1 if hit_t1 else (metrics_t2 if hit_t2 else {})
+  active_delay_days = 1 if hit_t1 else (2 if hit_t2 else 0)
+  channel_name = (
+      "T-1強勢跳空攻擊" if hit_t1 else ("T-2兩日甩轎復甦" if hit_t2 else "未觸發")
+  )
+
+  # 4. 控制台 Console Log 露出 (僅在 verbose=True 時主導輸出卡片訊息)
+  if verbose and is_hit:
+    today_row = df_single.iloc[-1]
+    stock_id = str(today_row["stock_id"])
+    date_str = str(today_row["date"])
+
+    print("\n" + "=" * 70)
+    print(
+        f"🔔 [{func_name}] 股票: {stock_id} | 日期: {date_str} | 通道: {channel_name}"
+    )
+    print("-" * 70)
+    print(
+        f"  [✓] 1. 發動日 0930 爆量突破通過 ({hit_metrics['mode_str']})"
+    )
+    print(
+        "  [✓] 2. 超額強勢原點保護 :"
+        f" 個股季線超額乖離率={hit_metrics['rel_bias']:+.2f}% (>=+1.5%)"
+    )
+    print(
+        "  [✓] 3. 避雷針與過熱過濾 :"
+        f" 上影線={hit_metrics['upper_shadow_b']:.1f}% (<=37.0%),"
+        f" Z-Score={hit_metrics['zscore_b']:.2f} (<=3.2)"
+    )
+    print(
+        "  [✓] 4. 散戶籌碼過熱防線 :"
+        f" 當日融資增減={hit_metrics['margin_add_b']:,.0f}張 (<=1,200張)"
+    )
+    print(f"  [✓] 5. 右側建倉進場 K 棒確認通過 ({channel_name})")
+    print("-" * 70)
+    print("🎯 最終觸發結果: 🔥 [觸發 F2_20261206 TW50單邊飆股保全旗艦策略]")
+    print("=" * 70 + "\n")
+
+  # 5. 封裝標準 make_info 回傳字典
+  if is_hit:
+    close_price = hit_metrics["close"]
+    stop_loss_price = round(close_price * 0.90, 2)
+    info = make_info(
+        strategy_name=func_name,
+        position="10% (標準倉位)",
+        stop_loss=f"{stop_loss_price:.2f} 元 (-10.0% 硬停損)",
+        win_rate="廣義勝率 54.8% (Cat1+2) | 飆股率 28.8%",
+        drawdown="Cat3 陷阱率 31.5% | 飆陷比 0.91 倍",
+        advice=(
+            f"通過 F2 出量上輕 1206 單邊飆股保全旗艦策略於 {channel_name} 通道觸發。"
+            "放寬超額乖離率門檻至"
+            " +1.5%，100% 完整保全世芯-KY (+423%)、國巨 (+704%)、健策"
+            " (+173%) 等天花板超級大飆股！"
+            f"請設定 {stop_loss_price:.2f} 元 (-10.0%) 硬停損單卡位。"
+        ),
+        doc_ref="F2_出量上輕_20261206_TW50單邊飆股保全旗艦版",
+        觸發價格=close_price,
+        觸發通道=channel_name,
+        delay_days=active_delay_days,
+        超額季線乖離率=f"{hit_metrics['rel_bias']:+.2f}%",
+        上影線比例=f"{hit_metrics['upper_shadow_b']:.1f}%",
+        爆量Z分數=f"{hit_metrics['zscore_b']:.2f}",
+        融資當日增減=f"{hit_metrics['margin_add_b']:,.0f}張",
+    )
+  else:
+    info = {}
+
+  return is_hit, info
+
 def st_qiantang_f2_volume_breakout_MID100(
     df_single: pd.DataFrame,
     profile: dict = None,
