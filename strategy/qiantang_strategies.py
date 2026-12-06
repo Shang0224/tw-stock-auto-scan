@@ -3040,7 +3040,7 @@ def st_qiantang_f2_volume_breakout_MID100_1(
     func_name = sys._getframe().f_code.co_name
 
     # 1. 大盤趨勢風控檢查
-    if market_info and not check_market_risk(market_info, None, func_name, verbose=verbose, filter_key="taiex_EMA60"):
+    if market_info and not check_market_risk(market_info, check_market_trend, func_name, verbose=verbose, filter_key="taiex_EMA60"):
         return False, {}
 
     profile = profile or {}
