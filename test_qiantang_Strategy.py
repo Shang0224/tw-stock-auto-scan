@@ -48,7 +48,6 @@ from strategy.qiantang_strategies import (
     st_qiantang_f2_volume_breakout_20261130_v4,
     st_qiantang_f2_volume_breakout_20261130_v5,
     st_qiantang_f2_volume_breakout_20261130_v6,
-    st_qiantang_f2_volume_breakout_20261130_v6_1,
     st_qiantang_f2_volume_breakout_20261130_v7,
     st_qiantang_f2_volume_breakout_MID100,
 
@@ -152,9 +151,8 @@ TEST_QIANTANG_STRATEGY = [
     st_qiantang_f2_volume_breakout_20261130_v5,
     st_qiantang_f2_volume_breakout_20261130_v6,
     st_qiantang_f2_volume_breakout_20261130_v7,
-    #st_qiantang_f2_volume_breakout_MID100,
-    
-    #st_qiantang_f2_volume_breakout_20261130_v6_1,    
+    #st_qiantang_f2_volume_breakout_MID100,   
+
     #st_qiantang_f2_volume_breakout_1127, #優化T-2, 刪除CAT 3股, 失敗
     #st_qiantang_f2_volume_breakout_20261130_v2,    
     #st_qiantang_f2_volume_breakout_20260930_3,
