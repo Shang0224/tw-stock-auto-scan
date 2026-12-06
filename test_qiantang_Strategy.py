@@ -143,13 +143,13 @@ TEST_QIANTANG_STRATEGY = [
 
     #出量上輕目前值得參考的策略
     st_qiantang_f2_volume_breakout, # F2: 出量上輕
-    st_qiantang_f2_volume_breakout_1128, #從st_qiantang_f2_volume_breakout重新優化T-2, 刪除CAT 3股
+    #st_qiantang_f2_volume_breakout_1128, #從st_qiantang_f2_volume_breakout重新優化T-2, 刪除CAT 3股
     #st_qiantang_f2_volume_breakout_20261130, #依照Gemini的實戰判斷決策樹總結開發的新策略
     
-    st_qiantang_f2_volume_breakout_20261130_v3,
-    st_qiantang_f2_volume_breakout_20261130_v4,
-    st_qiantang_f2_volume_breakout_20261130_v5,
-    st_qiantang_f2_volume_breakout_20261130_v6,
+    #st_qiantang_f2_volume_breakout_20261130_v3,
+    #st_qiantang_f2_volume_breakout_20261130_v4,
+    #st_qiantang_f2_volume_breakout_20261130_v5,
+    #st_qiantang_f2_volume_breakout_20261130_v6,
     st_qiantang_f2_volume_breakout_20261130_v7,
     #st_qiantang_f2_volume_breakout_MID100,   
 
@@ -158,7 +158,7 @@ TEST_QIANTANG_STRATEGY = [
     #st_qiantang_f2_volume_breakout_20260930_3,
     #st_qiantang_f2_volume_breakout_20260930_2,
     #st_qiantang_f2_volume_breakout_20260930_1,
-    #st_qiantang_f2_volume_breakout_20260930,
+    st_qiantang_f2_volume_breakout_20260930,
 
 
 
