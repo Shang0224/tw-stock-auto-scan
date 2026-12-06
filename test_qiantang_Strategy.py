@@ -51,6 +51,7 @@ from strategy.qiantang_strategies import (
     st_qiantang_f2_volume_breakout_20261130_v7,
     st_qiantang_f2_volume_breakout_MID100,
     st_qiantang_f2_volume_breakout_MID100_1,
+    st_qiantang_f2_volume_breakout_MID100_2,
 
     st_qiantang_f2_volume_breakout_1206,
     st_qiantang_f2_volume_breakout_1206_1,
@@ -150,13 +151,14 @@ TEST_QIANTANG_STRATEGY = [
     #st_qiantang_f2_volume_breakout_1128, #從st_qiantang_f2_volume_breakout重新優化T-2, 刪除CAT 3股
     #st_qiantang_f2_volume_breakout_20261130, #依照Gemini的實戰判斷決策樹總結開發的新策略
     
-    st_qiantang_f2_volume_breakout_20261130_v3,
-    st_qiantang_f2_volume_breakout_20261130_v4,
-    st_qiantang_f2_volume_breakout_20261130_v5,
-    st_qiantang_f2_volume_breakout_20261130_v6,
-    st_qiantang_f2_volume_breakout_20261130_v7,
+    #st_qiantang_f2_volume_breakout_20261130_v3,
+    #st_qiantang_f2_volume_breakout_20261130_v4,
+    #st_qiantang_f2_volume_breakout_20261130_v5,
+    #st_qiantang_f2_volume_breakout_20261130_v6,
+    #st_qiantang_f2_volume_breakout_20261130_v7,
     st_qiantang_f2_volume_breakout_MID100,
     st_qiantang_f2_volume_breakout_MID100_1,
+    st_qiantang_f2_volume_breakout_MID100_2,
 
     #st_qiantang_f2_volume_breakout_1127, #優化T-2, 刪除CAT 3股, 失敗
     #st_qiantang_f2_volume_breakout_20261130_v2,    
