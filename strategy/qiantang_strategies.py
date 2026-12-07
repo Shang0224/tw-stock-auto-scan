@@ -3785,7 +3785,7 @@ def st_qiantang_f2_volume_breakout_MID100_2(
       win_rate=win_rate_str,
       drawdown=drawdown_str,
       advice=advice_str,
-      doc_ref="F2_出量上輕_MID100_1軌道專屬共振階層旗艦策略",
+      doc_ref="F2_出量上輕_MID100_2軌道專屬共振階層旗艦策略.pdf",
       訊號評等=tier_label,
       通關軌道=active_track,
       觸發價格=close_t0,
