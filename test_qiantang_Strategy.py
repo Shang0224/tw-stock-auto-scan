@@ -56,6 +56,7 @@ from strategy.qiantang_strategies import (
     st_qiantang_f2_volume_breakout_1206,
     st_qiantang_f2_volume_breakout_1206_1,
     st_qiantang_f2_volume_breakout_1207,
+    st_qiantang_f2_volume_breakout_1207_1,
 
     st_qiantang_f3_after_shakeout,  # 洗盤後
 
@@ -170,6 +171,7 @@ TEST_QIANTANG_STRATEGY = [
     st_qiantang_f2_volume_breakout_1206,
     st_qiantang_f2_volume_breakout_1206_1,
     st_qiantang_f2_volume_breakout_1207,
+    st_qiantang_f2_volume_breakout_1207_1,
 
 
 
