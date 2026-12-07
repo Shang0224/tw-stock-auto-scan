@@ -3362,7 +3362,7 @@ def st_qiantang_f2_volume_breakout_MID100_1(
         vol_ma5_slope_prior_pct = float(target_row["vol_ma5_slope_prior_pct"])
         easy_line_slope = float(target_row["easy_line_slope"])
         ma240_slope = float(target_row["ma240_slope"])
-        taiex_ema60_bias_pct = float(marketinfo["taiex_ema60_bias_pct"])
+        taiex_ema60_bias_pct = float(market_info["taiex_ema60_bias_pct"])
         ma60_deduct_bias = float(target_row["ma60_deduct_bias"])
         margin_shares = float(target_row["margin_shares"]) / 1000.0
 
