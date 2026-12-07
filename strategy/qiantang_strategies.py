@@ -3054,7 +3054,7 @@ def st_qiantang_f2_volume_breakout_MID100_1(
     # -------------------------------------------------------------------------
     # 內嵌私有輔助函式：專責運算 MID100_1 分軌共振與階層化評級
     # -------------------------------------------------------------------------
-    def _eval_signal(df_single_data: pd.DataFrame, delay_days: int) -> tuple[bool, dict]:
+    def _eval_signal(df_single_data: pd.DataFrame, delay_days: int, market_info: dict = None) -> tuple[bool, dict]:
         pos_idx = -(1 + delay_days)
         if len(df_single_data) < abs(pos_idx):
             return False, {}
@@ -3090,7 +3090,7 @@ def st_qiantang_f2_volume_breakout_MID100_1(
         vol_ma5_slope_prior_pct = float(target_row["vol_ma5_slope_prior_pct"])
         easy_line_slope = float(target_row["easy_line_slope"])
         ma240_slope = float(target_row["ma240_slope"])
-        taiex_ema60_bias_pct = float(target_row["taiex_ema60_bias_pct"])
+        taiex_ema60_bias_pct = float(marketinfo["taiex_ema60_bias_pct"])
         ma60_deduct_bias = float(target_row["ma60_deduct_bias"])
         margin_shares = float(target_row["margin_shares"]) / 1000.0
 
@@ -3203,8 +3203,8 @@ def st_qiantang_f2_volume_breakout_MID100_1(
         return hit, metrics
 
     # 執行 T-1 跳空與 T-2 洗盤雙通道檢測
-    hit_t1, metrics_t1 = _eval_signal(df_single, delay_days=1)
-    hit_t2, metrics_t2 = _eval_signal(df_single, delay_days=2)
+    hit_t1, metrics_t1 = _eval_signal(df_single, delay_days=1, market_info)
+    hit_t2, metrics_t2 = _eval_signal(df_single, delay_days=2, market_info)
 
     is_hit = hit_t1 or hit_t2
     hit_metrics = metrics_t1 if hit_t1 else metrics_t2
