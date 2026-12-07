@@ -2584,7 +2584,7 @@ def st_qiantang_f2_volume_breakout_1207(
             # 3. 防線 3 (周轉率控溫): Trading_turnover <= 60.00% (精準過濾籌碼過熱當沖地雷)
             cond_t1_spt = (spt_b <= 3.50)
             cond_t1_atr = (atr_pct_b >= 2.00)
-            cond_t1_turnover = (turnover_rate_b <= 60.00)
+            cond_t1_turnover = (turnover_rate_b <= 60.00 * 100) #Finmind周轉率是乘上100, 60%為6000
 
             track_pass = cond_t1_spt and cond_t1_atr and cond_t1_turnover
             track_label = "第一軌 (強勢高位創高突破-1207黃金三防線)"
