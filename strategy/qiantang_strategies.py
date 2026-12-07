@@ -3203,8 +3203,8 @@ def st_qiantang_f2_volume_breakout_MID100_1(
         return hit, metrics
 
     # 執行 T-1 跳空與 T-2 洗盤雙通道檢測
-    hit_t1, metrics_t1 = _eval_signal(df_single, delay_days=1, market_info)
-    hit_t2, metrics_t2 = _eval_signal(df_single, delay_days=2, market_info)
+    hit_t1, metrics_t1 = _eval_signal(df_single, delay_days=1, market_info=market_info)
+    hit_t2, metrics_t2 = _eval_signal(df_single, delay_days=2, market_info=market_info)
 
     is_hit = hit_t1 or hit_t2
     hit_metrics = metrics_t1 if hit_t1 else metrics_t2
