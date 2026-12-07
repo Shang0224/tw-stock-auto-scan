@@ -3364,7 +3364,7 @@ def st_qiantang_f2_volume_breakout_MID100_1(
         ma240_slope = float(target_row["ma240_slope"])
         taiex_ema60_bias_pct = float(market_info["taiex_ema60_bias_pct"])
         ma60_deduct_bias = float(target_row["ma60_deduct_bias"])
-        margin_shares = float(target_row["margin_shares"]) / 1000.0
+        margin_shares = float(target_row["MarginPurchaseTodayBalance"])
 
         # 通用防禦條件組合
         cond_margin_safe = (margin_usage_pct <= 20.0)
