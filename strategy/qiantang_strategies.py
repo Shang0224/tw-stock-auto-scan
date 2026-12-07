@@ -2456,105 +2456,142 @@ def st_qiantang_f1_spt_growth_20260930(
 # =====================================================================
 # F2. 出量上輕
 # =====================================================================
-def st_qiantang_f2_volume_breakout_1207_1(df_stock: pd.DataFrame, df_market: pd.DataFrame = None) -> pd.DataFrame:
+def st_qiantang_f2_volume_breakout_1207_1(df_single: pd.DataFrame, profile: dict = None, verbose: bool = True, market_info: dict = None) -> tuple[bool, dict]:
     """
-    錢塘潮 F2 量能突破系列 — 1207_1 雙軌極簡精純版策略
+    ===========================================================================
+    【F2_出量上輕策略 — 1207_1 雙軌極簡精純旗艦版 (st_qiantang_f2_volume_breakout_1207_1)】
     
-    【設計背景與架構哲學】
-    本策略自 0930/1206 爆量突破技術底座出發，導入 52 週高點雙軌分流 (-15% 分水嶺)，
-    以極簡化的單一關鍵指標對兩軌進行非對稱適性過濾，避免過度擬合 (Overfitting) 並保持實盤魯棒性。
-    
-    【篩選條件與雙軌規則】
-    1. 全域 Tbase 基礎技術底座：
-       - 今日收盤價 >= 5.0 元 且 當日成交量 >= 350 張
-       - 甩轎復甦：站上輕鬆線 (close >= easy_line) 且 MACD 柱狀體紅柱 (osc > 0)
-       - 大盤風控：大盤 EMA60 斜率 > 0 (大盤處於多頭或平穩段)
-       
-    2. 第一軌：強勢高位創高軌 (距 52 週高點 >= -15.0%)
-       - 僅保留核心動能與大單過濾：
-         * SPT 單筆均張 (shares_per_trans) <= 3.5 張 (防法人大單對倒)
-         * 14 日 ATR 波動率 (atr_14_pct) >= 2.0% (確保足夠的波段震幅發散動能)
-       
-    3. 第二軌：低位打底轉折軌 (距 52 週高點 < -15.0%)
-       - 僅保留長線年線防守門檻：
-         * 年線乖離率 (ma240_bias) >= -10.0% (拒絕在年線下方 -10%~-30% 空頭主跌段半山腰接刀)
-       
-    Parameters:
-    -----------
-    df_stock : pd.DataFrame
-        預處理完成之個股技術與籌碼衍生指標 DataFrame
-    df_market : pd.DataFrame, optional
-        大盤數據快查 DataFrame (包含 taiex_EMA60_slope)
-        
-    Returns:
-    --------
-    pd.DataFrame
-        符合 1207_1 極簡雙軌條件之觸發訊號表，包含 '通關軌道' 標註欄位
+    一、 策略演進歷史與修改說明：
+    1. 本策略修改自：st_qiantang_f2_volume_breakout_20260930 (0930 爆量突破母體策略)。
+    2. 修改緣由：解決 0930 單一全域爆量模式在「高位創高」與「低位打底」不同位階下之軌道錯配問題，
+       導入「52 週高點距離 -15.0%」雙軌位階劃分，進行極簡化適性防風控優化。
+    3. 重構優化內容：
+       - 【Tbase 0930 爆量底座】(100% 完整保留母體邏輯)：
+         * 收盤價 >= 5.0 元、成交量 >= 350,000 股 (350張)、站上輕鬆線 (close > easy_line)。
+         * 模式 A (主流大中型)：爆量比 >= 3.0 倍 且 成交量 >= 3,000,000 股 (3,000張)。
+         * 模式 B (中小型飆股)：爆量比 >= 4.5 倍 且 成交量 < 3,000,000 股 (3,000張)。
+       - 【第一軌 (強勢高位軌：dist_to_52w_high_pct >= -15.0%)】：
+         * 🛡️ SPT 單筆大單防線：單筆均張 shares_per_trans <= 3.50 張 (防高價對倒出貨)。
+         * ⚡ 14日 ATR 波動率防線：14日 ATR 波動率 atr14_pct >= 2.00% (確保波段發散張力)。
+       - 【第二軌 (低位打底軌：dist_to_52w_high_pct < -15.0%)】：
+         * 🏰 長線年線防守門檻：年線乖離率 ma240_bias >= -10.0% (防範空頭主跌段半山腰接刀)。
+
+    二、 開發規範遵守 (100% 嚴格對齊《策略程式開發規範.docx》與《資料回測基本規範.docx》)：
+    1. 確定英文欄位名稱直接中括號索引存取 (如 T_break['close'], T_break['Trading_Volume'], T_break['atr14_pct'])，
+       無靜默補值或預設值設定，資料缺失直接拋出 KeyError 例外。
+    2. 內嵌私有輔助函數 _check_f2_1207_1_signal 專責單點 K 棒數據計算，內部嚴禁執行 print()。
+    3. 控制台 Console Log 統一由主函數在 verbose=True 時主導輸出。
+    ===========================================================================
     """
-    df = df_stock.copy()
-    
-    # -------------------------------------------------------------------------
-    # Step 1: 全域基礎過濾條件 (Tbase 洗盤甩轎底座)
-    # -------------------------------------------------------------------------
-    cond_base = (
-        (df['close'] >= 5.0) & 
-        (df['yf_volume'] >= 350) & 
-        (df['close'] >= df['easy_line']) & 
-        (df['osc'] > 0)
-    )
-    
-    # 若傳入大盤資料，執行大盤 EMA60 斜率風控
-    if 'taiex_EMA60_slope' in df.columns:
-        cond_base &= (df['taiex_EMA60_slope'] > 0)
-    elif df_market is not None and 'taiex_EMA60_slope' in df_market.columns:
-        cond_base &= (df['date'].map(df_market.set_index('date')['taiex_EMA60_slope']) > 0)
+    func_name = "st_qiantang_f2_volume_breakout_1207_1"
+
+    # 1. 歷史 K 線筆數驗證 (至少需 2 筆)
+    if len(df_single) < 2:
+        if verbose:
+            print(f"❌ [{func_name}] K線資料筆數不足 2 筆")
+        return False, {}
 
     # -------------------------------------------------------------------------
-    # Step 2: 雙軌位階定義 (以 距 52 週高點 = -15.0% 為分水嶺)
+    # 內嵌私有輔助函數：專責檢查單點 K 棒 0930 爆量 + 1207_1 雙軌極簡風控
+    # (純英文 Key 直接索引存取，缺失直接拋出 KeyError)
     # -------------------------------------------------------------------------
-    dist_52w = df['dist_to_52w_high_pct']
-    
-    is_track1_zone = (dist_52w >= -15.0)
-    is_track2_zone = (dist_52w < -15.0)
+    def _check_f2_1207_1_signal(T_break: pd.Series, T_prev: pd.Series) -> tuple[bool, dict]:
+        # 步驟 A: Tbase 發動日正宗 0930 爆量門檻 (確定英文 Key 直接中括號索引存取)
+        cb = float(T_break['close'])
+        eb = float(T_break['easy_line'])
 
-    # -------------------------------------------------------------------------
-    # Step 3: 第一軌專屬優化條件 (極簡：SPT <= 3.5張 + 14日ATR >= 2.0%)
-    # -------------------------------------------------------------------------
-    cond_track1 = (
-        is_track1_zone & 
-        (df['shares_per_trans'] <= 3.5) & 
-        (df['atr_14_pct'] >= 2.0)
-    )
+        vol_b_shares = float(T_break['Trading_Volume'])
+        vol_prev_shares = float(T_prev['Trading_Volume'])
 
-    # -------------------------------------------------------------------------
-    # Step 4: 第二軌專屬優化條件 (極簡：年線乖離率 >= -10.0%)
-    # -------------------------------------------------------------------------
-    cond_track2 = (
-        is_track2_zone & 
-        (df['ma240_bias'] >= -10.0)
-    )
+        vol_surge_ratio = (vol_b_shares / vol_prev_shares) if vol_prev_shares > 0 else 0.0
 
-    # -------------------------------------------------------------------------
-    # Step 5: 雙軌聯集與軌道標註
-    # -------------------------------------------------------------------------
-    cond_final = cond_base & (cond_track1 | cond_track2)
-    
-    df_result = df[cond_final].copy()
-    
-    # 標註通關軌道
-    track_conditions = [
-        cond_track1[cond_final],
-        cond_track2[cond_final]
-    ]
-    track_labels = [
-        '第一軌 (高位SPT+ATR極簡軌-1207_1)',
-        '第二軌 (低位年線防守極簡軌-1207_1)'
-    ]
-    
-    df_result['通關軌道'] = np.select(track_conditions, track_labels, default='未知軌道')
-    df_result['選股策略'] = 'st_qiantang_f2_volume_breakout_1207_1'
+        cond_above_easy = (cb > eb)
+        cond_price_min = (cb >= 5.0)
+        cond_vol_min = (vol_b_shares >= 350_000.0)  # 成交量 >= 350,000 股 (350張)
 
-    return df_result
+        # 正宗 0930 模式 A (主流大中型) 與 模式 B (中小型飆股)
+        mode_a = (vol_surge_ratio >= 3.0) and (vol_b_shares >= 3_000_000.0)
+        mode_b = (vol_surge_ratio >= 4.5) and (vol_b_shares < 3_000_000.0)
+
+        base_breakout = cond_above_easy and cond_price_min and cond_vol_min and (mode_a or mode_b)
+
+        if not base_breakout:
+            return False, {}
+
+        # 步驟 B: 52 週高點位階劃分 (-15.0% 分水嶺)
+        dist_52w = float(T_break['dist_to_52w_high_pct'])
+        is_track1 = (dist_52w >= -15.0)
+        is_track2 = (dist_52w < -15.0)
+
+        track_pass = False
+        track_label = "未劃分軌道"
+
+        if is_track1:
+            # 第一軌極簡：shares_per_trans <= 3.50 張 且 atr14_pct >= 2.00%
+            spt_b = float(T_break['shares_per_trans'])
+            atr14_pct_b = float(T_break['atr14_pct'])
+
+            cond_spt = (spt_b <= 3.50)
+            cond_atr = (atr14_pct_b >= 2.00)
+
+            track_pass = cond_spt and cond_atr
+            track_label = "第一軌 (高位SPT+ATR極簡軌-1207_1)"
+
+        elif is_track2:
+            # 第二軌極簡：ma240_bias >= -10.0%
+            ma240_bias_b = float(T_break['ma240_bias'])
+
+            track_pass = (ma240_bias_b >= -10.0)
+            track_label = "第二軌 (低位年線防守極簡軌-1207_1)"
+
+        if not track_pass:
+            return False, {}
+
+        metrics = {
+            "cb": cb,
+            "eb": eb,
+            "vol_b_shares": vol_b_shares,
+            "dist_52w": dist_52w,
+            "track_label": track_label,
+            "mode_str": "模式A(主流大中型)" if mode_a else "模式B(中小型飆股)"
+        }
+
+        return True, metrics
+
+    # 2. 定位 K 線資料列 (T_break 與 T_prev)
+    T_break = df_single.iloc[-1]
+    T_prev = df_single.iloc[-2]
+
+    # 3. 呼叫內部輔助函數驗證
+    is_hit, hit_metrics = _check_f2_1207_1_signal(T_break, T_prev)
+
+    # 4. 控制台日誌輸出 (僅在 verbose=True 時主導卡牌輸出)
+    if verbose and is_hit:
+        stock_id = str(T_break['stock_id'])
+        date_str = str(T_break['date'])
+
+        print("\n" + "=" * 70)
+        print(f"🔔 [{func_name}] 股票: {stock_id} | 日期: {date_str} | 軌道: {hit_metrics['track_label']}")
+        print("-" * 70)
+        print(f"  [✓] 1. 0930 基礎爆量突破通過 ({hit_metrics['mode_str']})")
+        print(f"  [✓] 2. 通過極簡雙軌風控審查 ➔ 【{hit_metrics['track_label']}】")
+        print("-" * 70)
+        print(f"🎯 最終觸發結果: 🔥 [觸發 st_qiantang_f2_volume_breakout_1207_1]")
+        print("=" * 70 + "\n")
+
+    # 5. 回傳結果與字典資訊
+    if is_hit:
+        info = {
+            "strategy_name": func_name,
+            "通關軌道": hit_metrics['track_label'],
+            "觸發價格": hit_metrics['cb'],
+            "觸發模式": hit_metrics['mode_str'],
+            "距52W高點": f"{hit_metrics['dist_52w']:.2f}%"
+        }
+    else:
+        info = {}
+
+    return is_hit, info
 
 def st_qiantang_f2_volume_breakout_1207(
     df_single: pd.DataFrame,
