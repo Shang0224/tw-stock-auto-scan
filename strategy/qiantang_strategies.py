@@ -3641,6 +3641,39 @@ def st_qiantang_f2_volume_breakout_MID100_2(
   drawdown_str = "N/A"
   advice_str = "N/A"
 
+  # 組合觸發來源詳細資訊（包含子策略名稱、通關軌道與觸發價格）
+  triggered_sub = []
+  sub_map = [
+      ("V3", hit_v3, info_v3),
+      ("V5(含V4)", hit_v5, info_v5),
+      ("V6", hit_v6, info_v6),
+      ("V7", hit_v7, info_v7),
+  ]
+
+  for name, is_hit, info in sub_map:
+    if is_hit:
+      # 1. 解析軌道簡稱 (第一軌 / 第二軌)
+      raw_track = info.get("通關軌道", "")
+      if "第一軌" in raw_track:
+        track_short = "第一軌"
+      elif "第二軌" in raw_track:
+        track_short = "第二軌"
+      else:
+        track_short = "未知軌道"
+
+      # 2. 提取觸發價格
+      price_val = info.get("觸發價格", None)
+      if price_val is not None and float(price_val) > 0:
+        price_str = f"${float(price_val):.2f}"
+      else:
+        price_str = "N/A"
+          
+      # 3. 格式化組裝 (例如: "V3(第一軌@$33.14)")
+      triggered_sub.append(f"{name}({track_short}@{price_str})")
+
+  sub_trigger_str = " + ".join(triggered_sub) if triggered_sub else "無"
+
+  """
   triggered_sub = []
   if hit_v3:
     triggered_sub.append("V3")
@@ -3651,6 +3684,7 @@ def st_qiantang_f2_volume_breakout_MID100_2(
   if hit_v7:
     triggered_sub.append("V7")
   sub_trigger_str = " + ".join(triggered_sub) if triggered_sub else "無"
+  """
 
   # 第一軌判定
   if v3_t1 or v5_t1 or v6_t1:
