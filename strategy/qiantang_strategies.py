@@ -2653,7 +2653,7 @@ def st_qiantang_f2_volume_breakout_1207(
             "dist_52w": dist_52w,
             "spt_b": spt_b,
             "atr_pct_b": atr_pct_b,
-            "turnover_rate_b": float(turnover_rate_b/100.0, 2),
+            "turnover_rate_b": float(turnover_rate_b/100.0),
             "easy_line_slope": easy_slope_b,
             "is_track1": is_track1,
             "is_track2": is_track2,
@@ -2828,8 +2828,8 @@ def st_qiantang_f2_volume_breakout_1206_1(
             return False, {}
 
         # 步驟 C: 1206_1 黃金雙防線 (SPT <= 3.5 & 14日ATR波動率 >= 2.0%)
-        spt_b = float(T_break['spt']) if 'spt' in T_break.index else float(T_break['單筆均張(SPT)'])
-        atr14_pct_b = float(T_break['atr14_pct']) if 'atr14_pct' in T_break.index else float(T_break['14日ATR波動率(%)'])
+        spt_b = float(T_break['shares_per_trans'])
+        atr14_pct_b = float(T_break['atr14_pct'])
 
         cond_spt = (spt_b <= 3.5)
         cond_atr = (atr14_pct_b >= 2.0)
