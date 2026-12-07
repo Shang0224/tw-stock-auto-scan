@@ -157,19 +157,19 @@ TEST_QIANTANG_STRATEGY = [
     #st_qiantang_f2_volume_breakout_20261130_v5,
     #st_qiantang_f2_volume_breakout_20261130_v6,
     #st_qiantang_f2_volume_breakout_20261130_v7,
-    st_qiantang_f2_volume_breakout_MID100,
-    st_qiantang_f2_volume_breakout_MID100_1,
-    st_qiantang_f2_volume_breakout_MID100_2,
+    #st_qiantang_f2_volume_breakout_MID100,
+    #st_qiantang_f2_volume_breakout_MID100_1,
+    #st_qiantang_f2_volume_breakout_MID100_2,
 
     #st_qiantang_f2_volume_breakout_1127, #優化T-2, 刪除CAT 3股, 失敗
     #st_qiantang_f2_volume_breakout_20261130_v2,    
     #st_qiantang_f2_volume_breakout_20260930_3,
     #st_qiantang_f2_volume_breakout_20260930_2,
     #st_qiantang_f2_volume_breakout_20260930_1,
-    #%st_qiantang_f2_volume_breakout_20260930,
-    #%st_qiantang_f2_volume_breakout_1206,
-    #%st_qiantang_f2_volume_breakout_1206_1,
-    #%st_qiantang_f2_volume_breakout_1207,
+    st_qiantang_f2_volume_breakout_20260930,
+    st_qiantang_f2_volume_breakout_1206,
+    st_qiantang_f2_volume_breakout_1206_1,
+    st_qiantang_f2_volume_breakout_1207,
 
 
 
@@ -269,8 +269,8 @@ STOCK_MODE = "csv"
 #STOCK_INPUT = os.getenv("STOCK_FILES", "data/MID100.csv")
 #STOCK_INPUT = "data/TestData/qiantang_mid100_hot.csv"
 #STOCK_INPUT = "data/ICDesignList.csv,data/MID100.csv,data/TW50.csv"
-#%STOCK_INPUT = "data/TW50.csv"
-STOCK_INPUT = "data/MID100.csv"
+STOCK_INPUT = "data/TW50.csv"
+#STOCK_INPUT = "data/MID100.csv"
 #STOCK_INPUT = "data/ICDesignList.csv"
 
 
