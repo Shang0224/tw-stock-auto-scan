@@ -134,8 +134,7 @@ def fetch_and_process_market_data(
 
   # (3) 大盤月線 (MA20) 乖離率 (%)
   df["taiex_ma20_bias_pct"] = ((df["taiex_close"] - df["taiex_MA20"]) / df["taiex_MA20"]) * 100.0
-  print(f"df['taiex_ma20_bias_pct']={df['taiex_ma20_bias_pct'].iloc[0]}, df['taiex_close']={df['taiex_close'].iloc[0]}, df['taiex_MA20']={df['taiex_MA20'].iloc[0]}, ")
-    
+ 
   # (3) 大盤季線 (MA60 & EMA60) 乖離率 (%)
   df["taiex_ma60_bias_pct"] = ((df["taiex_close"] - df["taiex_MA60"]) / df["taiex_MA60"]) * 100.0
   df["taiex_ema60_bias_pct"] = (
@@ -160,7 +159,7 @@ def fetch_and_process_market_data(
     / df["taiex_high_52w"]
   ) * 100.0
 
-  print(f"df["taiex_high_52w"] : {df["taiex_high_52w"]} | df["taiex_dist_to_52w_high_pct"] : {df["taiex_dist_to_52w_high_pct"]}")
+  print(f"df["taiex_high_52w"] : {df["taiex_high_52w"].iloc[0]} | df["taiex_dist_to_52w_high_pct"] : {df["taiex_dist_to_52w_high_pct"].iloc[0]}")
     
 
   return df
