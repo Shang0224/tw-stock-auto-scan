@@ -201,6 +201,8 @@ def build_market_dict(df_market_processed: pd.DataFrame) -> dict:
     "taiex_ma60_bias_pct",        # 大盤季線 (60日) 乖離率 (%)
     "taiex_ma240_bias_pct",       # 大盤年線 (240日) 乖離率 (%)
     "taiex_ma60_ma240_bias_pct",  # 大盤季線與年線乖離率 (%)
+    "taiex_high_52w",             # 大盤52周高點
+    "taiex_dist_to_52w_high_pct", # 大盤距52周高點 (%)
 ]
     
   # 轉為字典結構以利 O(1) 複雜度查詢
