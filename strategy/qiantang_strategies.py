@@ -4254,7 +4254,7 @@ def st_qiantang_f2_volume_breakout_20261130_v7(
         hit = base_breakout and track_pass and confirm_pass
 
         metrics = {
-            "close": c0,
+            "close": cb,
             "easy_line": eb,
             "turnover_0": turnover_b,
             "dist_52w": dist_52w,
