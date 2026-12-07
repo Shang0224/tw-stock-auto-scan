@@ -150,12 +150,12 @@ def fetch_and_process_market_data(
 
 
   # 計算大盤 52 週最高價與大盤 52 週位階 (%)
-  df_market["taiex_high_52w"] = (
-    df_market["taiex_close"].rolling(window=240, min_periods=30).max()
+  df["taiex_high_52w"] = (
+    df["taiex_close"].rolling(window=240, min_periods=30).max()
   )
-  df_market["taiex_dist_to_52w_high_pct"] = (
-    (df_market["taiex_close"] - df_market["taiex_high_52w"])
-    / df_market["taiex_high_52w"]
+  df["taiex_dist_to_52w_high_pct"] = (
+    (df["taiex_close"] - df["taiex_high_52w"])
+    / df["taiex_high_52w"]
   ) * 100.0
 
   return df
