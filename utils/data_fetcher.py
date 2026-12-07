@@ -147,6 +147,17 @@ def fetch_and_process_market_data(
 
   # (3) 大盤季線（MA60）與年線 (MA240) 乖離率 (%)
   df["taiex_ma60_ma240_bias_pct"] = ((df["taiex_MA60"] - df["taiex_MA240"]) / df["taiex_MA240"]) * 100.0
+
+
+  # 計算大盤 52 週最高價與大盤 52 週位階 (%)
+  df_market["taiex_high_52w"] = (
+    df_market["taiex_close"].rolling(window=240, min_periods=30).max()
+  )
+  df_market["taiex_dist_to_52w_high_pct"] = (
+    (df_market["taiex_close"] - df_market["taiex_high_52w"])
+    / df_market["taiex_high_52w"]
+  ) * 100.0
+
   return df
 
 
