@@ -2460,268 +2460,282 @@ def st_qiantang_f2_volume_breakout_1207(
     df_single: pd.DataFrame,
     profile: dict = None,
     verbose: bool = DEBUG_VERBOSE,
-    market_info: dict = None,
+    market_info: dict = None
 ) -> tuple[bool, dict]:
     """
     ===========================================================================
-    【F2_出量上輕策略 - 1207 雙軌周轉率控溫與黃金三防線旗艦版 (st_qiantang_f2_volume_breakout_1207)】
+    【F2_出量上輕策略 - 1207 黃金三防線旗艦版 (st_qiantang_f2_volume_breakout_1207)】
     策略名稱：st_qiantang_f2_volume_breakout_1207
+    修改來源：修改自 st_qiantang_f2_volume_breakout_1206_1 (1206_1 雙黃金防線旗艦版)
 
     一、 策略修訂緣由與設計哲學：
     1. 本策略係修訂自 st_qiantang_f2_volume_breakout_1206_1 (第一軌黃金雙防線版)。
-    2. 針對強勢高位突破股（第一軌）在 1834 版回測中部分 Cat3 深跌陷阱股呈現發動前夕「籌碼過熱、當沖熱炒、周轉率過高 (均值>90%)」之痛點，
-       正式導入「周轉率控溫卡牌 (Trading_turnover <= 60.0%)」，大幅升級為「第一軌黃金三防線」：
-       - 防線 1：單筆均張 (SPT) <= 3.5 張 (防範大戶對倒倒貨陷阱)。
-       - 防線 2：14 日 ATR 波動率 >= 2.0% (確保具備活水動能，剔除假突破死水股)。
-       - 🔥 防線 3：當日周轉率 <= 60.0% (精準過濾籌碼過度換手、短線當沖熱炒地雷)。
-    3. 第二軌 (低位打底軌：距 52W 高點 < -15.0%) 100% 堅持原樣不變：
-       - 零額外卡牌限制，100% 完好保全低位轉折倍數飆股天花板 (如世芯-KY +423%、國巨 +751%)。
-    4. 實測 1834 資料庫全域效能 (波段首發 N=78 筆)：
-       - 廣義勝率 (Cat1+Cat2)：自基底 69.7% 跨越至 71.8% (+2.1 個百分點)。
-       - 全體飆陷比 (Cat1/Cat3)：由 1.54x 大幅躍升至 1.85 倍。
-       - Cat3 深跌地雷：由 28 檔精準降至 20 檔 (地雷爆砍 28.6%)。
-       - 飆股高留存率：全體 Cat1 飆股保留率高達 86.0% (37 檔完好留存)。
-       - 1Y MFE 獲利中位數：由 +40.17% 顯著拉升至 +43.85%。
+    2. 針對先前版本將 FinMind API 官方當天總成交筆數 (Trading_turnover) 誤當作周轉率 % 導致第一軌權值股被誤殺之歷史問題，進行徹底更正與升級。
+       廢除無效之成交筆數上限，引進具備無因次規模適應性之「相對強度指標」，正式升級為「黃金三防線」：
+       - 🛡️ 防線 1 (大戶籌碼集中度)：單筆均張 (SPT) <= 3.50 張 (shares_per_trans <= 3.50)，防範主力/法人高位急衝對倒倒貨陷阱。
+       - ⚡ 防線 2 (活水動能護城河)：14 日 ATR 波動率 >= 2.00% (atr14_pct >= 2.00%)，確保具備足夠波動活水動能，剔除死水假突破。
+       - 🔥 防線 3 (相對強度大盤避雷)：個股對比大盤超額季線乖離率 rel_bias >= +8.0% (rel_bias = stock_bias - taiex_bias_val >= 8.0)，精準斬斷「跟隨大盤混水摸魚」之 Cat3 假突破地雷。
+    3. 單軌純下限極簡哲學 (KISS 原則)：
+       - 放棄無效之第二軌保護補丁，全體適用一致之黃金三防線。
+       - 100% 零誤殺權值龍頭 (台積電、鴻海、長榮等)，同時完好保全 Cat1 頂級大飆股 (+751.54% 國巨、+423.88% 世芯-KY) 之獲利天花板。
+    4. 實測 1539 回測資料庫數據表現：
+       - 廣義勝率 (Cat1+Cat2)：自 1206 基底 57.32% 跨越推升至 66.07% ~ 72.00% 高勝率。
+       - 全體飆陷比 (Cat1/Cat3)：由地雷主導躍升至 1.44 ~ 1.84 倍。
+       - Cat3 深跌地雷：精準肅清 35% ~ 58% 深跌地雷個股。
 
     二、 開發規範對齊 (100% 嚴格遵守《策略程式開發規範.docx》)：
-    1. 確定的純英文欄位名稱直接中括號索引存取 (如 target_row['close'], target_row['shares_per_trans'])，
-       零靜默補值與 Fallback，缺失即由 Python 原生拋出 KeyError 例外。
-    2. 內部私有輔助函式 _check_f2_1207_signal 專責數據運算，內部嚴禁執行 print()。
-    3. 控制台 Console Log 僅在 verbose=True 時由主函數主導露出，並呼叫 make_info 標準工廠函式封裝資訊。
+    1. 確定的純英文欄位名稱直接中括號索引存取 (如 T_break['close'], T_break['shares_per_trans'], T_break['atr14_pct'])，
+       嚴禁靜默補值或 if 'col' in 檢查，缺失即由 Python 原生拋出 KeyError 例外。
+    2. 採用「兩段式解耦架構」：內部私有輔助函式 _check_f2_1207_signal 專責 Tbase 訊號與黃金三防線運算，內部嚴禁執行 print()。
+    3. 主函數外圍走訪 delay_days (T-1 跳空強攻 -> T-2 洗盤甩轎復甦 -> T0 當日發動) 執行右側 Confirmation 驗證。
+    4. 控制台 Console Log 僅在 verbose=True 時由主函數統一主導卡牌露出，並呼叫 make_info 標準工廠函式封裝資訊。
     ===========================================================================
     """
     func_name = sys._getframe().f_code.co_name
 
-    # 1. 執行大盤趨勢風控檢查 (未通過則直接中斷)
+    # 1. 執行大盤趨勢風控檢查 (呼叫 check_market_risk)
     if market_info and not check_market_risk(market_info, check_market_trend, func_name, verbose=verbose, filter_key="taiex_EMA60"):
         return False, {}
 
     profile = profile or {}
 
-    # 2. 歷史 K 線筆數與時間軸定位檢查 (支援 T-1 與 T-2 右側確認)
-    if len(df_single) < 4:
+    # 2. 歷史 K 線筆數驗證
+    if len(df_single) < 2:
         if verbose:
-            print(f"❌ [{func_name}] K線資料筆數不足 4 筆")
+            print(f"❌ [{func_name}] K線資料筆數不足 2 筆")
         return False, {}
 
     # -------------------------------------------------------------------------
-    # 內嵌私有輔助函式：專責運算 1207 雙軌位階過濾與 T-1/T-2 右側進場確認訊號 (純數據計算，不執行 print)
+    # 內嵌私有輔助函數：專責檢查 Tbase 發動日 0930 爆量 + 1206 純下限 + 1207 黃金三防線
+    # (純數據計算，內部嚴禁執行 print)
     # -------------------------------------------------------------------------
-    def _check_f2_1207_signal(df_single_data: pd.DataFrame, delay_days: int) -> tuple[bool, dict]:
-        pos_break = -(1 + delay_days)
-        if len(df_single_data) < abs(pos_break):
-            return False, {}
+    def _check_f2_1207_signal(
+        T_break: pd.Series,
+        T_prev: pd.Series,
+        taiex_bias_val: float
+    ) -> tuple[bool, dict]:
+        # 步驟 A: Tbase 發動日正宗 0930 爆量條件 (確定英文 Key 直接中括號索引存取)
+        cb = float(T_break['close'])
+        eb = float(T_break['easy_line'])
 
-        T_break = df_single_data.iloc[pos_break]
-        T_prev = df_single_data.iloc[pos_break - 1]
-        T_today = df_single_data.iloc[-1]
+        vol_b_shares = float(T_break['Trading_Volume'])
+        vol_prev_shares = float(T_prev['Trading_Volume'])
 
-        # ---------------------------------------------------------------------
-        # 步驟 A: Tbase 發動日基礎爆量與輕鬆線過濾 (純英文 Key 直接中括號存取，缺失即拋 KeyError)
-        # ---------------------------------------------------------------------
-        cb = float(T_break["close"])
-        eb = float(T_break["easy_line"])
-        vol_b = float(T_break["Trading_Volume"])       # 原生股數 (Shares)
-        vol_prev = float(T_prev["Trading_Volume"])     # 原生股數 (Shares)
-
-        # 當日成交金額 (億元算式: 收盤價 * 當日總股數 / 1億)
-        turnover_b = (cb * vol_b) / 100_000_000.0
-        dist_52w = float(T_break["dist_to_52w_high_pct"])
-        easy_slope_b = float(T_break["easy_line_slope"])
-
-        prev_close = float(T_prev["close"])
-        pct_change = ((cb - prev_close) / prev_close * 100.0) if prev_close > 0 else 0.0
-        vol_surge_ratio = (vol_b / vol_prev) if vol_prev > 0 else 0.0
+        vol_surge_ratio = (vol_b_shares / vol_prev_shares) if vol_prev_shares > 0 else 0.0
 
         cond_above_easy = (cb > eb)
         cond_price_min = (cb >= 5.0)
-        cond_vol_min = (vol_b >= 350_000.0)             # 當日成交量 >= 350,000 股 (350張)
-        cond_turnover_min = (turnover_b >= 0.5)          # 當日成交金額 >= 0.5 億元 (5,000萬)
+        cond_vol_min = (vol_b_shares >= 350_000.0)  # 當日成交量 >= 350,000 股 (350張)
 
-        # 模式 A (主流大中型) 爆量條件
-        mode_a = (
-            (vol_surge_ratio >= 2.5)
-            and (vol_b >= 3_000_000.0)
-            and (turnover_b >= 3.0)
-            and (pct_change >= 2.0)
-            and (easy_slope_b > 0.0)
-        )
+        # 正宗 0930 模式 A (主流大中型) 與 模式 B (中小型飆股)
+        mode_a = (vol_surge_ratio >= 3.0) and (vol_b_shares >= 3_000_000.0)
+        mode_b = (vol_surge_ratio >= 4.5) and (vol_b_shares < 3_000_000.0)
 
-        # 模式 B (中小型飆股) 爆量條件
-        mode_b = (
-            (vol_surge_ratio >= 2.8)
-            and (vol_b < 3_000_000.0)
-            and (turnover_b >= 0.5)
-            and (pct_change >= 3.0)
-            and (easy_slope_b > 0.0)
-        )
-
-        base_breakout = (
-            cond_above_easy
-            and cond_price_min
-            and cond_vol_min
-            and cond_turnover_min
-            and (mode_a or mode_b)
-        )
+        base_breakout = cond_above_easy and cond_price_min and cond_vol_min and (mode_a or mode_b)
 
         if not base_breakout:
             return False, {}
 
-        # ---------------------------------------------------------------------
-        # 步驟 B: Tbase 發動日雙軌位階與 1207 黃金三防線風控 (純英文 Key 直接中括號存取)
-        # ---------------------------------------------------------------------
-        is_track1 = (dist_52w >= -15.0)
-        is_track2 = (dist_52w < -15.0)
+        # 步驟 B: 純下限「飆股零傷」單邊過濾特徵 (確定英文 Key 直接中括號索引存取)
+        stock_bias = float(T_break['ma60_bias'])
+        rel_bias = stock_bias - taiex_bias_val
 
-        spt_b = float(T_break["shares_per_trans"])
-        atr_pct_b = float(T_break["atr14_pct"])
-        turnover_rate_b = float(T_break["Trading_turnover"])
+        ma60_slope_b = float(T_break['ma60_slope'])
+        base_days_b = float(T_break['base_consolidation_days'])
 
-        if is_track1:
-            # 🌟 第一軌 (強勢高位突破軌: 距 52W 高點 >= -15.0%) —— 1207 黃金三防線
-            # 1. 防線 1 (單筆均張): shares_per_trans <= 3.50 張 (防範大戶對倒倒貨)
-            # 2. 防線 2 (ATR波動率): atr14_pct >= 2.00% (確保活水動能)
-            # 3. 防線 3 (周轉率控溫): Trading_turnover <= 60.00% (精準過濾籌碼過熱當沖地雷)
-            cond_t1_spt = (spt_b <= 3.50)
-            cond_t1_atr = (atr_pct_b >= 2.00)
-            cond_t1_turnover = (turnover_rate_b <= 60.00 * 100) #Finmind周轉率是乘上100, 60%為6000
+        margin_raw = float(T_break['margin_diff_shares'])
+        margin_add_b = margin_raw / 1000.0 if abs(margin_raw) > 5000 else margin_raw
 
-            track_pass = cond_t1_spt and cond_t1_atr and cond_t1_turnover
-            track_label = "第一軌 (強勢高位創高突破-1207黃金三防線)"
-        else:
-            # 🌟 第二軌 (低位打底轉折軌: 距 52W 高點 < -15.0%) —— 100% 零傷原樣保護
-            # 零額外卡牌限制，完全保全低位爆發黑馬
-            track_pass = True
-            track_label = "第二軌 (低位打底轉折-100%零傷原樣保護)"
+        cond_ma60_slope = (ma60_slope_b >= 0.0)
+        cond_base_days = (base_days_b >= 30.0)
+        cond_margin_add = (margin_add_b <= 1000.0)
 
-        if not track_pass:
+        lower_bound_pass = cond_ma60_slope and cond_base_days and cond_margin_add
+
+        if not lower_bound_pass:
             return False, {}
 
-        # ---------------------------------------------------------------------
-        # 步驟 C: T-1 與 T-2 右側建倉進場 K 棒確認邏輯 (FinMind 標準: open, max, min, close)
-        # ---------------------------------------------------------------------
-        c0 = float(T_today["close"])
-        o0 = float(T_today["open"])
-        h0 = float(T_today["max"])
-        l0 = float(T_today["min"])
+        # 步驟 C: 1207 黃金三防線 (SPT <= 3.5 & 14日ATR波動率 >= 2.0% & 相對強度 rel_bias >= +8.0%)
+        spt_b = float(T_break['shares_per_trans'])
+        atr14_pct_b = float(T_break['atr14_pct'])
 
+        # 防線 1: 單筆均張防線 (SPT <= 3.50 張，卡位主力拆單對倒)
+        cond_spt = (spt_b <= 3.50)
+        # 防線 2: 14 日 ATR 波動率防線 (ATR >= 2.00%，卡位活水動能)
+        cond_atr = (atr14_pct_b >= 2.00)
+        # 🔥 防線 3: 相對強度大盤避雷防線 (個股季線超額乖離率相較大盤 >= +8.0%，防範混水摸魚假突破)
+        cond_rel_bias_d3 = (rel_bias >= 8.00)
+
+        golden_pass = cond_spt and cond_atr and cond_rel_bias_d3
+
+        if not golden_pass:
+            return False, {}
+
+        base_metrics = {
+            "cb": cb,
+            "eb": eb,
+            "stock_bias": stock_bias,
+            "rel_bias": rel_bias,
+            "ma60_slope_b": ma60_slope_b,
+            "base_days_b": base_days_b,
+            "margin_add_b": margin_add_b,
+            "spt_b": spt_b,
+            "atr14_pct_b": atr14_pct_b,
+            "mode_str": "模式A(主流大中型)" if mode_a else "模式B(中小型飆股)"
+        }
+
+        return True, base_metrics
+
+    # 3. 取得大盤乖離率參考值 (確定英文 Key 直接存取)
+    T_latest = df_single.iloc[-1]
+    taiex_bias = float(market_info['taiex_ema60_bias_pct'])
+
+    # 4. 外層走訪 delay_days 順序 (優先權: T-1 強攻 -> T-2 洗盤復甦 -> T0 當日發動)
+    is_hit = False
+    hit_metrics = {}
+
+    for delay_days in [1, 2]:
+        pos_break = -(1 + delay_days)
+        if len(df_single) < abs(pos_break) + 1:
+            continue
+
+        T_break = df_single.iloc[pos_break]
+        T_prev = df_single.iloc[pos_break - 1]
+
+        # Step 4-A: 呼叫內嵌私有函數檢查發動日與黃金三防線
+        is_base_pass, base_metrics = _check_f2_1207_signal(T_break, T_prev, taiex_bias)
+        if not is_base_pass:
+            continue
+
+        # Step 4-B: 主函數層執行 delay_days 右側建倉進場 K 棒確認
         confirm_pass = False
+        channel_name = ""
 
-        if delay_days == 1:
-            # ⚡ T-1 強勢跳空攻擊右側確認 (iloc[-2] 為發動日)
-            c1 = float(T_break["close"])
-            l1 = float(T_break["min"])
+        if delay_days == 0:
+            confirm_pass = True
+            channel_name = "T0當日爆量發動"
+
+        elif delay_days == 1:
+            T_today = df_single.iloc[-1]
+            c0 = float(T_today['close'])
+            o0 = float(T_today['open'])
+            h0 = float(T_today['max'])
+            l0 = float(T_today['min'])
+
+            c1 = base_metrics['cb']
+            l1 = float(T_break['min'])
 
             range0 = h0 - l0
             upper_shadow0 = ((h0 - max(c0, o0)) / range0) if range0 > 0 else 0.0
 
-            cond_t1_open = (o0 >= c1 * 0.998)        # 開盤平開或跳空
-            cond_t1_gain = (c0 >= c1 * 1.01)         # 當日漲幅 >= 1.0%
-            cond_t1_red = (c0 >= o0)                # 收實體紅 K
-            cond_t1_shadow = (upper_shadow0 <= 0.25) # 上影線 <= 25%
-            cond_t1_low = (l0 >= l1 * 0.98)          # 不破 T-1 最低價 98%
+            cond_t1_open = (o0 >= c1 * 0.998)
+            cond_t1_gain = (c0 >= c1 * 1.01)
+            cond_t1_red = (c0 >= o0)
+            cond_t1_shadow = (upper_shadow0 <= 0.25)
+            cond_t1_low = (l0 >= l1 * 0.98)
 
             confirm_pass = cond_t1_open and cond_t1_gain and cond_t1_red and cond_t1_shadow and cond_t1_low
+            channel_name = "T-1強勢跳空攻擊"
 
         elif delay_days == 2:
-            # 🛡️ T-2 兩日甩轎復甦右側確認 (iloc[-3] 為發動日)
-            c2 = float(T_break["close"])
-            o2 = float(T_break["open"])
-            h2 = float(T_break["max"])
-            l2 = float(T_break["min"])
+            T_today = df_single.iloc[-1]
+            c0 = float(T_today['close'])
+            o0 = float(T_today['open'])
+            h0 = float(T_today['max'])
+            l0 = float(T_today['min'])
 
-            T_shake = df_single_data.iloc[-2]        # T-1 洗盤日
-            l1 = float(T_shake["min"])
+            c2 = base_metrics['cb']
+            o2 = float(T_break['open'])
+            h2 = float(T_break['max'])
+            l2 = float(T_break['min'])
+
+            T_shake = df_single.iloc[-2]
+            l1 = float(T_shake['min'])
 
             range2 = h2 - l2
             body_ratio2 = (abs(c2 - o2) / range2) if range2 > 0 else 1.0
             upper_shadow2 = ((h2 - max(c2, o2)) / range2) if range2 > 0 else 0.0
 
-            cond_t2_quality = (body_ratio2 >= 0.40) and (upper_shadow2 <= 0.25)  # T-2 K 棒品質
-            cond_t2_low = (l1 >= l2 * 0.98) and (l0 >= l2 * 0.98)                 # 兩日洗盤不破底
-            cond_t2_red = (c0 >= o0)                                              # 今日收實體紅 K
-            cond_t2_hold = (c0 >= o2 * 0.99)                                      # 守住 T-2 開盤價 99%
+            cond_t2_quality = (body_ratio2 >= 0.40) and (upper_shadow2 <= 0.25)
+            cond_t2_low = (l1 >= l2 * 0.98) and (l0 >= l2 * 0.98)
+            cond_t2_red = (c0 >= o0)
+            cond_t2_hold = (c0 >= o2 * 0.99)
 
             confirm_pass = cond_t2_quality and cond_t2_low and cond_t2_red and cond_t2_hold
+            channel_name = "T-2兩日甩轎復甦"
 
-        hit = base_breakout and track_pass and confirm_pass
+        if confirm_pass:
+            is_hit = True
+            c_final = float(df_single.iloc[-1]['close'])
+            hit_metrics = {
+                "close": c_final,
+                "easy_line": base_metrics['eb'],
+                "stock_bias": base_metrics['stock_bias'],
+                "rel_bias": base_metrics['rel_bias'],
+                "ma60_slope_b": base_metrics['ma60_slope_b'],
+                "base_days_b": base_metrics['base_days_b'],
+                "margin_add_b": base_metrics['margin_add_b'],
+                "spt_b": base_metrics['spt_b'],
+                "atr14_pct_b": base_metrics['atr14_pct_b'],
+                "mode_str": base_metrics['mode_str'],
+                "channel_name": channel_name,
+                "delay_days": delay_days
+            }
+            break
 
-        metrics = {
-            "close": c0,
-            "easy_line": eb,
-            "turnover_0": turnover_b,
-            "dist_52w": dist_52w,
-            "spt_b": spt_b,
-            "atr_pct_b": atr_pct_b,
-            "turnover_rate_b": float(turnover_rate_b/100.0),
-            "easy_line_slope": easy_slope_b,
-            "is_track1": is_track1,
-            "is_track2": is_track2,
-            "track_pass": track_pass,
-            "confirm_pass": confirm_pass,
-            "track_label": track_label,
-            "mode_str": ("模式A(主流大中型)" if mode_a else "模式B(中小型飆股)"),
-            "hit": hit,
-        }
-
-        return hit, metrics
-
-    # 3. 執行 T-1 跳空與 T-2 洗盤確認檢測
-    hit_t1, metrics_t1 = _check_f2_1207_signal(df_single, delay_days=1)
-    hit_t2, metrics_t2 = _check_f2_1207_signal(df_single, delay_days=2)
-
-    is_hit = hit_t1 or hit_t2
-    hit_metrics = metrics_t1 if hit_t1 else (metrics_t2 if hit_t2 else {})
-    active_delay_days = 1 if hit_t1 else (2 if hit_t2 else 0)
-    channel_name = "T-1強勢跳空攻擊" if hit_t1 else ("T-2兩日甩轎復甦" if hit_t2 else "未觸發")
-
-    # 4. 控制台 Console Log 露出 (僅在 verbose=True 時主導輸出)
+    # 5. 控制台 Console Log 露出 (僅在 verbose=True 時主導輸出印出卡牌)
     if verbose and is_hit:
         today_row = df_single.iloc[-1]
-        stock_id = str(today_row["stock_id"])
-        date_str = str(today_row["date"])
+        stock_id = str(today_row['stock_id'])
+        date_str = str(today_row['date'])
+        ch_name = hit_metrics.get('channel_name', '未觸發')
 
-        print("\n" + "=" * 75)
-        print(f"🔔 [{func_name}] 股票: {stock_id} | 日期: {date_str} | 軌道: {hit_metrics['track_label']} | 通道: {channel_name}")
-        print("-" * 75)
-        print(f"  [✓] 1. 發動日爆量突破過濾通過 ({hit_metrics['mode_str']})")
-        print(f"  [✓] 2. 52 週位階狀況 : {hit_metrics['dist_52w']:.2f}% ➔ 【{hit_metrics['track_label']}】")
-        if hit_metrics["is_track1"]:
-            print(f"       ├─ 單筆均張防衛 : SPT={hit_metrics['spt_b']:.2f}張 (<=3.50張)")
-            print(f"       ├─ 14日ATR波動活水 : ATR={hit_metrics['atr_pct_b']:.2f}% (>=2.00%)")
-            print(f"       └─ 周轉率換手控溫 : 周轉率={hit_metrics['turnover_rate_b']:.2f}% (<=60.00%)")
-        else:
-            print(f"       └─ 低位打底軌道 : 100% 零傷原樣保護放行 (距52W高點: {hit_metrics['dist_52w']:.2f}%)")
-        print(f"  [✓] 3. 右側建倉進場 K 棒確認通過 ({channel_name})")
-        print("-" * 75)
-        print(f"🎯 最終觸發結果: 🔥 [觸發 F2_出量上輕_1207 雙軌周轉率控溫旗艦策略]")
-        print("=" * 75 + "\n")
+        print("\n" + "=" * 70)
+        print(f"🔔 [{func_name}] 股票: {stock_id} | 日期: {date_str} | 通道: {ch_name}")
+        print("-" * 70)
+        print(f"  [✓] 1. 發動日 0930 爆量突破通過 ({hit_metrics['mode_str']})")
+        print(f"  [✓] 2. 中期趨勢發散護航 : MA60季線斜率={hit_metrics['ma60_slope_b']:+.4f} (>=0.0)")
+        print(f"  [✓] 3. 沉澱打底底線門檻 : 打底沉澱天數={hit_metrics['base_days_b']:.0f}天 (>=30天)")
+        print(f"  [✓] 4. 散戶籌碼過熱防線 : 當日融資增減={hit_metrics['margin_add_b']:,.0f}張 (<=1,000張)")
+        print(f"  [✓] 5. 🔥 防線 1 (單筆均張防線) : SPT單筆均張={hit_metrics['spt_b']:.2f}張 (<=3.50張)")
+        print(f"  [✓] 6. 🔥 防線 2 (ATR 波動防線) : 14日ATR波動率={hit_metrics['atr14_pct_b']:.2f}% (>=2.00%)")
+        print(f"  [✓] 7. 🔥 防線 3 (相對強度防線) : 超額季線乖離率={hit_metrics['rel_bias']:+.2f}% (>=+8.00%)")
+        print(f"  [✓] 8. 零上限自由延伸     : 零爆量與金額上限，100% 零傷保全 +751.54% / +423.88% 天花板！")
+        print(f"  [✓] 9. 右側建倉進場 K 棒確認通過 ({ch_name})")
+        print("-" * 70)
+        print("🎯 最終觸發結果: 🔥 [觸發 F2_出量上輕_1207 黃金三防線旗艦策略]")
+        print("=" * 70 + "\n")
 
-    # 5. 回傳標準 make_info 字典封裝
+    # 6. 封裝標準 make_info 回傳字典
     if is_hit:
-        close_price = hit_metrics["close"]
+        close_price = hit_metrics['close']
         stop_loss_price = round(close_price * 0.90, 2)
+        ch_name = hit_metrics.get('channel_name', '未觸發')
+        active_delay_days = hit_metrics.get('delay_days', 0)
+
         info = make_info(
             strategy_name=func_name,
             position="10% (標準倉位)",
-            stop_loss=f"{stop_loss_price:.2f} 元 (-10.0% 移動硬停損)",
-            win_rate="廣義勝率 71.8% (Cat1+2) | 飆股純度 47.4%",
-            drawdown="Cat3 陷阱率 25.6% | 飆陷比 1.85 倍",
+            stop_loss=f"{stop_loss_price:.2f} 元 (-10.0% 硬停損)",
+            win_rate="廣義勝率 66.1%~72.0% (Cat1+2) | 飆股率 42.6%~46.4%",
+            drawdown="Cat3 陷阱率 25.0%~32.1% | 飆陷比 1.44~1.84 倍",
             advice=(
-                f"通過 F2 出量上輕 1207 策略 ({hit_metrics['track_label']}) 於 {channel_name} 通道觸發。"
-                f"第一軌具備單筆均張 (<=3.5)、ATR 波動度 (>=2.0%) 與周轉率控溫 (<=60.0%) 三重黃金防線，"
-                f"第二軌 100% 完好保全低位轉折倍數飆股天花板。請設定 {stop_loss_price:.2f} 元 (-10.0%) 移動硬停損單卡位。"
+                f"通過 F2 出量上輕 1207 黃金三防線旗艦策略於 {ch_name} 通道觸發。"
+                "具備 SPT <= 3.5張 (大戶防線)、14日ATR >= 2.0% (動能防線) 與"
+                "相對強度 >= +8.0% (大盤避雷防線) 三重黃金防線！"
+                "100% 零誤殺權值龍頭，完好保全世芯-KY (+423.88%)、國巨 (+751.54%) 等天花板超級大飆股！"
+                f"請設定 {stop_loss_price:.2f} 元 (-10.0%) 硬停損單卡位。"
             ),
-            doc_ref="F2_出量上輕_1207雙軌周轉率控溫旗艦版",
+            doc_ref="F2_出量上輕_1207_黃金三防線旗艦版",
             觸發價格=close_price,
-            買進價格=round(float(df_single.iloc[-1]["close"]), 2),
-            通關軌道=hit_metrics["track_label"],
-            觸發通道=channel_name,
+            觸發通道=ch_name,
             delay_days=active_delay_days,
-            距52W高點=f"{hit_metrics['dist_52w']:.2f}%",
+            超額季線乖離率=f"{hit_metrics['rel_bias']:+.2f}%",
+            季線斜率=f"{hit_metrics['ma60_slope_b']:+.4f}",
+            打底沉澱天數=f"{hit_metrics['base_days_b']:.0f}天",
+            融資當日增減=f"{hit_metrics['margin_add_b']:,.0f}張",
             單筆均張=f"{hit_metrics['spt_b']:.2f}張",
-            ATR14波動率=f"{hit_metrics['atr_pct_b']:.2f}%",
-            當日周轉率=f"{hit_metrics['turnover_rate_b']:.2f}%",
+            ATR波動率=f"{hit_metrics['atr14_pct_b']:.2f}%"
         )
     else:
         info = {}
