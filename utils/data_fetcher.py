@@ -153,10 +153,15 @@ def fetch_and_process_market_data(
   df["taiex_high_52w"] = (
     df["taiex_close"].rolling(window=240, min_periods=30).max()
   )
+
+  
   df["taiex_dist_to_52w_high_pct"] = (
     (df["taiex_close"] - df["taiex_high_52w"])
     / df["taiex_high_52w"]
   ) * 100.0
+
+  print(f"df["taiex_high_52w"] : {df["taiex_high_52w"]} | df["taiex_dist_to_52w_high_pct"] : {df["taiex_dist_to_52w_high_pct"]}")
+    
 
   return df
 
