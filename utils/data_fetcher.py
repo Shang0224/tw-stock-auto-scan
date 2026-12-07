@@ -159,7 +159,7 @@ def fetch_and_process_market_data(
     / df["taiex_high_52w"]
   ) * 100.0
 
-  print(f"df["taiex_high_52w"] : {df["taiex_high_52w"].iloc[0]} | df["taiex_dist_to_52w_high_pct"] : {df["taiex_dist_to_52w_high_pct"].iloc[0]}")
+  print(f"df['taiex_high_52w'] : {df['taiex_high_52w'].iloc[0]} | df['taiex_dist_to_52w_high_pct'] : {df['taiex_dist_to_52w_high_pct'].iloc[0]}")
     
 
   return df
