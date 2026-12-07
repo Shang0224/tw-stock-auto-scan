@@ -2653,7 +2653,7 @@ def st_qiantang_f2_volume_breakout_1207(
             "dist_52w": dist_52w,
             "spt_b": spt_b,
             "atr_pct_b": atr_pct_b,
-            "turnover_rate_b": turnover_rate_b,
+            "turnover_rate_b": float(turnover_rate_b/100.0, 2),
             "easy_line_slope": easy_slope_b,
             "is_track1": is_track1,
             "is_track2": is_track2,
