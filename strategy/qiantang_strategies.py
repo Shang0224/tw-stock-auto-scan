@@ -2483,7 +2483,11 @@ def st_qiantang_f2_volume_breakout_1207_1(df_single: pd.DataFrame, profile: dict
     3. 控制台 Console Log 統一由主函數在 verbose=True 時主導輸出。
     ===========================================================================
     """
-    func_name = "st_qiantang_f2_volume_breakout_1207_1"
+    func_name = sys._getframe().f_code.co_name
+
+    # 1. 執行大盤趨勢風控檢查 (呼叫 check_market_risk)
+    if market_info and not check_market_risk(market_info, check_market_trend, func_name, verbose=verbose, filter_key="taiex_EMA60"):
+        return False, {}
 
     # 1. 歷史 K 線筆數驗證 (至少需 2 筆)
     if len(df_single) < 2:
