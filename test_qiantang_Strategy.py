@@ -35,6 +35,7 @@ from strategy.qiantang_strategies import (
     st_qiantang_f1_spt_growth_20261202,
     st_qiantang_f1_spt_growth_20261202_1,
     st_qiantang_f1_spt_growth_1205,
+    st_qiantang_f1_spt_growth_1208_1,
 
     st_qiantang_f2_volume_breakout, # 出量上輕
     st_qiantang_f2_volume_breakout_20261130_v3,
@@ -137,6 +138,7 @@ from utils import (
 # 💡 目前僅單獨測試：st_qiantang_f3_after_shakeout_20261001_1
 
 TEST_QIANTANG_STRATEGY = [
+    st_qiantang_f1_spt_growth_1208_1,
     st_qiantang_f1_spt_growth_1208,
     #st_qiantang_f1_spt_growth,      # F1: 筆張現形
     #st_qiantang_f1_spt_growth_20261125, #雙軌策略, 修改為delay_days方式執行雙軌策略
