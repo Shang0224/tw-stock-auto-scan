@@ -59,12 +59,19 @@ from strategy.qiantang_strategies import (
     st_qiantang_f2_volume_breakout_1207_1,
 
     st_qiantang_f3_after_shakeout,  # 洗盤後
-
     st_qiantang_f3_after_shakeout_mid100, #MID100專用策略
     st_qiantang_f3_after_shakeout_TW50, #TW50專用策略
-
-    #st_qiantang_f3_after_shakeout_20261001,
-    st_qiantang_f3_after_shakeout_20261001_1,
+    st_qiantang_f3_after_shakeout_20261001,
+    st_qiantang_f3_after_shakeout_20261001_1_1_5,  #重新回到st_qiantang_f3_after_shakeout_20261001_1_1_2 失敗, CAT1/3一起都砍
+    st_qiantang_f3_after_shakeout_1102,
+    st_qiantang_f3_after_shakeout_1102_1,
+    st_qiantang_f3_after_shakeout_mid100_1106,
+    st_qiantang_f3_after_shakeout_mid100_1108,
+    st_qiantang_f3_after_shakeout_TW50_1106,
+    st_qiantang_f3_after_shakeout_icdesign_1106,
+    st_qiantang_f3_after_shakeout_ICDesign_1109,
+    
+    #st_qiantang_f3_after_shakeout_20261001_1,
     #st_qiantang_f3_after_shakeout_20261001_1_1,
     #st_qiantang_f3_after_shakeout20261001_1_2,
     #st_qiantang_f3_after_shakeout_20261001_1_3,   
@@ -79,8 +86,7 @@ from strategy.qiantang_strategies import (
     
     #st_qiantang_f3_after_shakeout_20261001_1_1_2, #大盤年線過熱過濾, ols斜率>1.0強勢股豁免
     #st_qiantang_f3_after_shakeout_20261001_1_1_3, #終極精準降噪旗艦版, 失敗
-    #st_qiantang_f3_after_shakeout_20261001_1_1_4,  #終極精準降噪旗艦版, 失敗
-    #st_qiantang_f3_after_shakeout_20261001_1_1_5,  #重新回到st_qiantang_f3_after_shakeout_20261001_1_1_2 失敗, CAT1/3一起都砍
+    #st_qiantang_f3_after_shakeout_20261001_1_1_4,  #終極精準降噪旗艦版, 失敗    
     #st_qiantang_f3_after_shakeout_20261022_1_1_6, #從st_qiantang_f3_after_shakeout_20261001_1_1_2修改, 籌碼共振與高位強勢旗艦版
     #st_qiantang_f3_after_shakeout_20261023, #20261020_1（強勢高位+T+3） 與 1_1_5（黃金雙防線版） 融合版
     #st_qiantang_f3_after_shakeout_20261029,
@@ -94,14 +100,7 @@ from strategy.qiantang_strategies import (
     #st_qiantang_f3_after_shakeout_1029_1_1_1,
     #st_qiantang_f3_after_shakeout_1029_1_2,
     #st_qiantang_f3_after_shakeout_1101, #st_qiantang_f3_after_shakeout_1029_1_1策略的後續改進版本, 放棄
-    st_qiantang_f3_after_shakeout_1102,
-    st_qiantang_f3_after_shakeout_1102_1,
-    st_qiantang_f3_after_shakeout_mid100_1106,
-    st_qiantang_f3_after_shakeout_mid100_1108,
 
-    st_qiantang_f3_after_shakeout_TW50_1106,
-    st_qiantang_f3_after_shakeout_icdesign_1106,
-    st_qiantang_f3_after_shakeout_ICDesign_1109,
     
 
     st_qiantang_f4_strong_rise,     # 強力上
