@@ -45,6 +45,7 @@ from strategy.qiantang_strategies import (
     st_qiantang_f2_volume_breakout_MID100_1,
     st_qiantang_f2_volume_breakout_MID100_2,
 
+    st_qiantang_f2_volume_breakout_20260930,
     st_qiantang_f2_volume_breakout_1206,
     st_qiantang_f2_volume_breakout_1206_1,
     st_qiantang_f2_volume_breakout_1207,
@@ -52,8 +53,7 @@ from strategy.qiantang_strategies import (
 
     #st_qiantang_f2_volume_breakout_20260930_3,
     #st_qiantang_f2_volume_breakout_20260930_2,
-    #st_qiantang_f2_volume_breakout_20260930_1,
-    #st_qiantang_f2_volume_breakout_20260930,
+    #st_qiantang_f2_volume_breakout_20260930_1,    
     #st_qiantang_f2_volume_breakout_1127,
     #st_qiantang_f2_volume_breakout_1128, #從st_qiantang_f2_volume_breakout重新優化
     #st_qiantang_f2_volume_breakout_20261130, #依照Gemini的實戰判斷決策樹總結開發的新策略    
