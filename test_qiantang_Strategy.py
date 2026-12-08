@@ -24,6 +24,7 @@ from utils.analytics import PULLBACK_LIMIT_PCT
 
 # 2. 匯入 7 大多方選股策略與優化策略
 from strategy.qiantang_strategies import (
+    st_qiantang_f1_spt_growth_1208,
     st_qiantang_f1_spt_growth,      # 筆張現形
     st_qiantang_f1_spt_growth_20261121,
     st_qiantang_f1_spt_growth_20261125, #雙軌策略
@@ -136,6 +137,7 @@ from utils import (
 # 💡 目前僅單獨測試：st_qiantang_f3_after_shakeout_20261001_1
 
 TEST_QIANTANG_STRATEGY = [
+    st_qiantang_f1_spt_growth_1208,
     #st_qiantang_f1_spt_growth,      # F1: 筆張現形
     #st_qiantang_f1_spt_growth_20261125, #雙軌策略, 修改為delay_days方式執行雙軌策略
     #st_qiantang_f1_spt_growth_20261127, #雙軌策略優化    
@@ -150,12 +152,12 @@ TEST_QIANTANG_STRATEGY = [
 
 
     #出量上輕目前值得參考的策略
-    st_qiantang_f2_volume_breakout, # F2: 出量上輕
-    st_qiantang_f2_volume_breakout_20260930,
-    st_qiantang_f2_volume_breakout_1206,
-    st_qiantang_f2_volume_breakout_1206_1,
-    st_qiantang_f2_volume_breakout_1207,
-    st_qiantang_f2_volume_breakout_1207_1,
+    #st_qiantang_f2_volume_breakout, # F2: 出量上輕
+    #st_qiantang_f2_volume_breakout_20260930,
+    #st_qiantang_f2_volume_breakout_1206,
+    #st_qiantang_f2_volume_breakout_1206_1,
+    #st_qiantang_f2_volume_breakout_1207,
+    #st_qiantang_f2_volume_breakout_1207_1,
     
     #st_qiantang_f2_volume_breakout_20261130_v3,
     #st_qiantang_f2_volume_breakout_20261130_v4,
@@ -232,7 +234,7 @@ CHOSEN_SOURCE = "fm"
 
 
 TEST_START_DATE = "2015-01-01"  # 測試起始日期 (YYYY-MM-DD) 預設 2015-01-01
-TEST_END_DATE = "2018-12-31"    # 測試結束日期 (YYYY-MM-DD) 2025-9-30   2019-12-31
+TEST_END_DATE = "2017-12-31"    # 測試結束日期 (YYYY-MM-DD) 2025-9-30   2019-12-31
 
 """
 TEST_START_DATE = "2020-01-01"  # 測試起始日期 (YYYY-MM-DD) 預設 2015-01-01
