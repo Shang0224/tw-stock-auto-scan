@@ -36,14 +36,6 @@ from strategy.qiantang_strategies import (
     st_qiantang_f1_spt_growth_1205,
 
     st_qiantang_f2_volume_breakout, # 出量上輕
-    st_qiantang_f2_volume_breakout_20260930_3,
-    st_qiantang_f2_volume_breakout_20260930_2,
-    st_qiantang_f2_volume_breakout_20260930_1,
-    st_qiantang_f2_volume_breakout_20260930,
-    st_qiantang_f2_volume_breakout_1127,
-    st_qiantang_f2_volume_breakout_1128, #從st_qiantang_f2_volume_breakout重新優化
-    st_qiantang_f2_volume_breakout_20261130, #依照Gemini的實戰判斷決策樹總結開發的新策略
-    st_qiantang_f2_volume_breakout_20261130_v2,
     st_qiantang_f2_volume_breakout_20261130_v3,
     st_qiantang_f2_volume_breakout_20261130_v4,
     st_qiantang_f2_volume_breakout_20261130_v5,
@@ -57,6 +49,15 @@ from strategy.qiantang_strategies import (
     st_qiantang_f2_volume_breakout_1206_1,
     st_qiantang_f2_volume_breakout_1207,
     st_qiantang_f2_volume_breakout_1207_1,
+
+    #st_qiantang_f2_volume_breakout_20260930_3,
+    #st_qiantang_f2_volume_breakout_20260930_2,
+    #st_qiantang_f2_volume_breakout_20260930_1,
+    #st_qiantang_f2_volume_breakout_20260930,
+    #st_qiantang_f2_volume_breakout_1127,
+    #st_qiantang_f2_volume_breakout_1128, #從st_qiantang_f2_volume_breakout重新優化
+    #st_qiantang_f2_volume_breakout_20261130, #依照Gemini的實戰判斷決策樹總結開發的新策略    
+    #st_qiantang_f2_volume_breakout_20261130_v2,
 
     st_qiantang_f3_after_shakeout,  # 洗盤後
     st_qiantang_f3_after_shakeout_mid100, #MID100專用策略
@@ -150,8 +151,6 @@ TEST_QIANTANG_STRATEGY = [
 
     #出量上輕目前值得參考的策略
     st_qiantang_f2_volume_breakout, # F2: 出量上輕
-    #st_qiantang_f2_volume_breakout_1128, #從st_qiantang_f2_volume_breakout重新優化T-2, 刪除CAT 3股
-    #st_qiantang_f2_volume_breakout_20261130, #依照Gemini的實戰判斷決策樹總結開發的新策略
     
     #st_qiantang_f2_volume_breakout_20261130_v3,
     #st_qiantang_f2_volume_breakout_20261130_v4,
@@ -162,17 +161,19 @@ TEST_QIANTANG_STRATEGY = [
     #st_qiantang_f2_volume_breakout_MID100_1,
     #st_qiantang_f2_volume_breakout_MID100_2,
 
-    #st_qiantang_f2_volume_breakout_1127, #優化T-2, 刪除CAT 3股, 失敗
-    #st_qiantang_f2_volume_breakout_20261130_v2,    
-    #st_qiantang_f2_volume_breakout_20260930_3,
-    #st_qiantang_f2_volume_breakout_20260930_2,
-    #st_qiantang_f2_volume_breakout_20260930_1,
     st_qiantang_f2_volume_breakout_20260930,
     st_qiantang_f2_volume_breakout_1206,
     st_qiantang_f2_volume_breakout_1206_1,
     st_qiantang_f2_volume_breakout_1207,
     st_qiantang_f2_volume_breakout_1207_1,
 
+    #st_qiantang_f2_volume_breakout_20260930_3,
+    #st_qiantang_f2_volume_breakout_20260930_2,
+    #st_qiantang_f2_volume_breakout_20260930_1,
+    #st_qiantang_f2_volume_breakout_1127, #優化T-2, 刪除CAT 3股, 失敗
+    #st_qiantang_f2_volume_breakout_1128, #從st_qiantang_f2_volume_breakout重新優化T-2, 刪除CAT 3股
+    #st_qiantang_f2_volume_breakout_20261130, #依照Gemini的實戰判斷決策樹總結開發的新策略
+    #st_qiantang_f2_volume_breakout_20261130_v2,    
 
 
     
