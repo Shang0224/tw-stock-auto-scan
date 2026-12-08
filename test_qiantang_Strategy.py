@@ -53,6 +53,7 @@ from strategy.qiantang_strategies import (
     st_qiantang_f2_volume_breakout_1206_1,
     st_qiantang_f2_volume_breakout_1207,
     st_qiantang_f2_volume_breakout_1207_1,
+    st_qiantang_f2_volume_breakout_1208,
 
     #st_qiantang_f2_volume_breakout_20260930_3,
     #st_qiantang_f2_volume_breakout_20260930_2,
@@ -155,6 +156,7 @@ TEST_QIANTANG_STRATEGY = [
 
 
     #出量上輕目前值得參考的策略
+    st_qiantang_f2_volume_breakout_1208,
     #st_qiantang_f2_volume_breakout, # F2: 出量上輕
     #st_qiantang_f2_volume_breakout_20260930,
     #st_qiantang_f2_volume_breakout_1206,
