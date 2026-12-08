@@ -234,7 +234,7 @@ CHOSEN_SOURCE = "fm"
 
 
 TEST_START_DATE = "2015-01-01"  # 測試起始日期 (YYYY-MM-DD) 預設 2015-01-01
-TEST_END_DATE = "2019-12-31"    # 測試結束日期 (YYYY-MM-DD) 2025-9-30   2019-12-31
+TEST_END_DATE = "2018-12-31"    # 測試結束日期 (YYYY-MM-DD) 2025-9-30   2019-12-31
 
 """
 TEST_START_DATE = "2020-01-01"  # 測試起始日期 (YYYY-MM-DD) 預設 2015-01-01
@@ -270,9 +270,9 @@ STOCK_MODE = "csv"
 #STOCK_INPUT = "data/TestData/MID100_43.csv"
 #STOCK_INPUT = "data/TestData/qiantang_ICDesign_hot.csv"
 #STOCK_INPUT = os.getenv("STOCK_FILES", "data/MID100.csv")
-STOCK_INPUT = "data/TestData/qiantang_mid100_hot.csv"
+#STOCK_INPUT = "data/TestData/qiantang_mid100_hot.csv"
 #STOCK_INPUT = "data/ICDesignList.csv,data/MID100.csv,data/TW50.csv"
-#STOCK_INPUT = "data/TW50.csv"
+STOCK_INPUT = "data/TW50.csv"
 #STOCK_INPUT = "data/MID100.csv"
 #STOCK_INPUT = "data/ICDesignList.csv"
 
