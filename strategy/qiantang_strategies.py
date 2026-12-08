@@ -502,15 +502,15 @@ def st_qiantang_f1_spt_growth_1208_1(
         make_info(
             strategy_name=func_name,
             #position="10% (標準倉位)",
-            stop_loss= "{stop_loss_price:.2f}", #f"{stop_loss_price:.2f} 元 (-10.0% 硬停損)",
+            stop_loss= f"{stop_loss_price:.2f}", #f"{stop_loss_price:.2f} 元 (-10.0% 硬停損)",
             #advice=f"通過 F1 1208_1 無偏見優化策略 ({active_track}) 條件篩選，建議掛緊 -10.0% 移動硬停損單卡位。",
             #doc_ref="F1_筆張現形_1208_1雙軌無偏見優化旗艦版",
             觸發價格=close_0,
-            當日成交量=f"{vol_0 / 1000.0:,.0f}張",
+            當日成交量=f"{vol_0 / 1000.0:,.0f}", #f"{vol_0 / 1000.0:,.0f}張",
             單筆均張=f"{spt_0:.2f}",
             通關軌道=active_track,
-            距52W高點=f"{dist_52w_high_0:.2f}%",
-            季線乖離率=f"{ma60_bias_0:.2f}%",
+            距52W高點=f"{dist_52w_high_0:.2f}", #f"{dist_52w_high_0:.2f}%",
+            季線乖離率=f"{ma60_bias_0:.2f}", #f"{ma60_bias_0:.2f}%",
         )
         if is_hit
         else {}
