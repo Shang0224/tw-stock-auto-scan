@@ -63,36 +63,37 @@ from strategy.qiantang_strategies import (
     st_qiantang_f3_after_shakeout_mid100, #MID100專用策略
     st_qiantang_f3_after_shakeout_TW50, #TW50專用策略
 
-    st_qiantang_f3_after_shakeout_20261001,
-    st_qiantang_f3_after_shakeout_20261001_1,
-    st_qiantang_f3_after_shakeout_20261001_1_1,
-    st_qiantang_f3_after_shakeout20261001_1_2,
-    st_qiantang_f3_after_shakeout_20261001_1_3,   
-    st_qiantang_f3_after_shakeout_20261001_1_3_1,
-    st_qiantang_f3_after_shakeout_20261001_1_3_2,
-    st_qiantang_f3_after_shakeout_20261017_1,
-    st_qiantang_f3_after_shakeout_20261018_1,
-    st_qiantang_f3_after_shakeout_20261020_1,
-    st_qiantang_f3_after_shakeout_20261020_2,
-    st_qiantang_f3_after_shakeout_20261020_3,
-    st_qiantang_f3_after_shakeout_20261001_1_1_1, #MACD精進版
-    st_qiantang_f3_after_shakeout_20261001_1_1_2, #大盤年線過熱過濾, ols斜率>1.0強勢股豁免
-    st_qiantang_f3_after_shakeout_20261001_1_1_3, #終極精準降噪旗艦版, 失敗
-    st_qiantang_f3_after_shakeout_20261001_1_1_4,  #終極精準降噪旗艦版, 失敗
-    st_qiantang_f3_after_shakeout_20261001_1_1_5,  #重新回到st_qiantang_f3_after_shakeout_20261001_1_1_2 失敗, CAT1/3一起都砍
-    st_qiantang_f3_after_shakeout_20261022_1_1_6, #從st_qiantang_f3_after_shakeout_20261001_1_1_2修改, 籌碼共振與高位強勢旗艦版
-    st_qiantang_f3_after_shakeout_20261023, #20261020_1（強勢高位+T+3） 與 1_1_5（黃金雙防線版） 融合版
-    st_qiantang_f3_after_shakeout_20261029,
-    st_qiantang_f3_after_shakeout_20261029_1,
-    st_qiantang_f3_after_shakeout_20261030,
-    st_qiantang_f3_after_shakeout_20261030_1,
-    st_qiantang_f3_after_shakeout_20261030_new,
-    st_qiantang_f3_after_shakeout_20261030_1_new,
-    st_qiantang_f3_after_shakeout_1029_1_old, #AI原始版
-    st_qiantang_f3_after_shakeout_1029_1_1,
-    st_qiantang_f3_after_shakeout_1029_1_1_1,
-    st_qiantang_f3_after_shakeout_1029_1_2,
-    st_qiantang_f3_after_shakeout_1101, #st_qiantang_f3_after_shakeout_1029_1_1策略的後續改進版本, 放棄
+    #st_qiantang_f3_after_shakeout_20261001,
+    #st_qiantang_f3_after_shakeout_20261001_1,
+    #st_qiantang_f3_after_shakeout_20261001_1_1,
+    #st_qiantang_f3_after_shakeout20261001_1_2,
+    #st_qiantang_f3_after_shakeout_20261001_1_3,   
+    #st_qiantang_f3_after_shakeout_20261001_1_3_1,
+    #st_qiantang_f3_after_shakeout_20261001_1_3_2,
+    #st_qiantang_f3_after_shakeout_20261017_1,
+    #st_qiantang_f3_after_shakeout_20261018_1,
+    #st_qiantang_f3_after_shakeout_20261020_1,
+    #st_qiantang_f3_after_shakeout_20261020_2,
+    #st_qiantang_f3_after_shakeout_20261020_3,
+    #st_qiantang_f3_after_shakeout_20261001_1_1_1, #MACD精進版
+    
+    #st_qiantang_f3_after_shakeout_20261001_1_1_2, #大盤年線過熱過濾, ols斜率>1.0強勢股豁免
+    #st_qiantang_f3_after_shakeout_20261001_1_1_3, #終極精準降噪旗艦版, 失敗
+    #st_qiantang_f3_after_shakeout_20261001_1_1_4,  #終極精準降噪旗艦版, 失敗
+    #st_qiantang_f3_after_shakeout_20261001_1_1_5,  #重新回到st_qiantang_f3_after_shakeout_20261001_1_1_2 失敗, CAT1/3一起都砍
+    #st_qiantang_f3_after_shakeout_20261022_1_1_6, #從st_qiantang_f3_after_shakeout_20261001_1_1_2修改, 籌碼共振與高位強勢旗艦版
+    #st_qiantang_f3_after_shakeout_20261023, #20261020_1（強勢高位+T+3） 與 1_1_5（黃金雙防線版） 融合版
+    #st_qiantang_f3_after_shakeout_20261029,
+    #st_qiantang_f3_after_shakeout_20261029_1,
+    #st_qiantang_f3_after_shakeout_20261030,
+    #st_qiantang_f3_after_shakeout_20261030_1,
+    #st_qiantang_f3_after_shakeout_20261030_new,
+    #st_qiantang_f3_after_shakeout_20261030_1_new,
+    #st_qiantang_f3_after_shakeout_1029_1_old, #AI原始版
+    #st_qiantang_f3_after_shakeout_1029_1_1,
+    #st_qiantang_f3_after_shakeout_1029_1_1_1,
+    #st_qiantang_f3_after_shakeout_1029_1_2,
+    #st_qiantang_f3_after_shakeout_1101, #st_qiantang_f3_after_shakeout_1029_1_1策略的後續改進版本, 放棄
     st_qiantang_f3_after_shakeout_1102,
     st_qiantang_f3_after_shakeout_1102_1,
     st_qiantang_f3_after_shakeout_mid100_1106,
@@ -269,9 +270,9 @@ STOCK_MODE = "csv"
 #STOCK_INPUT = "data/TestData/MID100_43.csv"
 #STOCK_INPUT = "data/TestData/qiantang_ICDesign_hot.csv"
 #STOCK_INPUT = os.getenv("STOCK_FILES", "data/MID100.csv")
-#STOCK_INPUT = "data/TestData/qiantang_mid100_hot.csv"
+STOCK_INPUT = "data/TestData/qiantang_mid100_hot.csv"
 #STOCK_INPUT = "data/ICDesignList.csv,data/MID100.csv,data/TW50.csv"
-STOCK_INPUT = "data/TW50.csv"
+#STOCK_INPUT = "data/TW50.csv"
 #STOCK_INPUT = "data/MID100.csv"
 #STOCK_INPUT = "data/ICDesignList.csv"
 
