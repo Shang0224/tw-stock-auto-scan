@@ -36,7 +36,6 @@ from strategy.qiantang_strategies import (
     st_qiantang_f1_spt_growth_20261202,
     st_qiantang_f1_spt_growth_20261202_1,
     st_qiantang_f1_spt_growth_1205,
-    st_qiantang_f1_spt_growth_1208_1,
 
     st_qiantang_f2_volume_breakout, # 出量上輕
     st_qiantang_f2_volume_breakout_20261130_v3,
