@@ -102,6 +102,248 @@ def is_valid(val):
 # =====================================================================
 # F1. 筆張現形
 # =====================================================================
+def st_qiantang_f1_spt_growth_1208_2(
+    df_single: pd.DataFrame,
+    profile: dict = None,
+    verbose: bool = DEBUG_VERBOSE,
+    market_info: dict = None,
+) -> tuple[bool, dict]:
+    """
+    ===========================================================================
+    【F1_筆張現形 - 1208_2 雙軌內嵌分離旗艦版 (無未來視角修復版)】
+    策略名稱：st_qiantang_f1_spt_growth_1208_2
+
+    一、 策略修訂與設計哲學：
+    1. 本策略修訂自 st_qiantang_f1_spt_growth_1208_1，並嚴格遵守《策略程式開發規範.docx》
+       附錄三之「兩段式解耦架構 (Two-phase Decoupled Architecture)」，徹底消除前瞻偏誤 (Look-ahead Bias)。
+    2. 時間軸定錨與右側 Confirmation 正統邏輯：
+       - 設定右側確認觀察天數變數 delay_days (預設 = 3)。
+       - 當前掃描當日 (df_single.iloc[-1]) 定位為實盤買進確認日 T_confirm (即 Tbase + delay_days)。
+       - 動態相對位置 tbase_pos = -(1 + delay_days) 定位為基礎訊號發動日 Tbase (歷史發動點)。
+       - 歷史切片 df_single.iloc[:tbase_pos] 僅供 Tbase 計算使用，嚴禁讀取未來欄位。
+    3. 核心分工：
+       - 【第一階段：內嵌函數 _trigger_base_signal()】：
+         計算 Tbase (iloc[-(1+delay_days)]) 是否符合 F1 點火三條件 (上輕鬆 + 張/筆連2遞增 + 成交量>=500張)
+         與 Track A / Track B 前置位階門檻。
+       - 【第二階段：外置右側 Confirmation (僅針對 Track B，動態 delay_days 驗證)】：
+         計算 (close_confirm - close_tbase) / close_tbase 累積報酬率是否 >= 0.0% 且守住輕鬆線。
+
+    二、 開發規範遵守 (100% 嚴格對齊《策略程式開發規範.docx》)：
+    1. 確定的純英文欄位直接中括號索引存取 (如 today['close'], today['atr14_pct'])，
+       零靜默補值與 Fallback，若欄位缺失直接拋出 KeyError 例外。
+    2. 保持階層化 Console 除錯日誌卡牌樣式輸出。
+    3. 呼叫 make_info 標準工廠函式封裝回傳資訊。
+    ===========================================================================
+    """
+    func_name = sys._getframe().f_code.co_name
+
+    # 1. 大盤趨勢風控檢查 (未通過則直接中斷)
+    if not check_market_risk(
+        market_info,
+        check_market_trend,
+        func_name,
+        verbose=verbose,
+        filter_key="taiex_EMA60",
+    ):
+        return False, {}
+
+    profile = profile or {}
+
+    # 2. 右側確認觀察天數參數化
+    delay_days = 3
+
+    # 3. 歷史 K 線筆數驗證 (MA60/MA240 基礎需 60 筆，再加上右側 delay_days 觀察窗口)
+    if len(df_single) < 60 + delay_days:
+        if verbose:
+            print(
+                f"❌ [{func_name}] K線資料筆數不足 {60 + delay_days} 筆 (目前: {len(df_single)})"
+            )
+        return False, {}
+
+    # =========================================================================
+    # 內部私有輔助函式：專責純數據計算 Tbase 日發動訊號 (定義於主函數內部)
+    # =========================================================================
+    def _trigger_base_signal(
+        df_past_data: pd.DataFrame, target_row: pd.Series
+    ) -> tuple[bool, str, dict]:
+        if len(df_past_data) < 2:
+            return False, "", {}
+
+        # 確定純英文欄位直接中括號索引存取 (缺失即由 Python 原生拋出 KeyError，無 Fallback)
+        close_0 = float(target_row["close"])
+        easy_0 = float(target_row["easy_line"])
+        vol_0 = float(target_row["Trading_Volume"])  # 單位：股數
+        spt_0 = float(target_row["shares_per_trans"])
+
+        d1_sub = df_past_data.iloc[-1]
+        d2_sub = df_past_data.iloc[-2]
+        spt_1 = float(d1_sub["shares_per_trans"])
+        spt_2 = float(d2_sub["shares_per_trans"])
+
+        # F1 1208 原始點火三大條件計算
+        cond1_above_easy = close_0 > easy_0  # 上輕鬆
+        cond2_spt_growing = spt_0 > spt_1 > spt_2  # 張/筆 > 1天前 > 2天前
+        cond3_volume_ok = vol_0 >= 500 * 1000  # 成交量 >= 500 張 (500,000 股)
+
+        base_f1_hit = cond1_above_easy and cond2_spt_growing and cond3_volume_ok
+        if not base_f1_hit:
+            return False, "", {}
+
+        dist_52w_high_0 = float(target_row["dist_to_52w_high_pct"])
+        margin_usage_0 = float(target_row["margin_usage_pct"])
+
+        # 市場活性共用防線：融資使用率 >= 0.8%
+        if margin_usage_0 < 0.8:
+            return False, "", {}
+
+        is_track1 = dist_52w_high_0 >= -15.0
+
+        if is_track1:
+            # Track A (強勢高位軌 A-SF2): 距52W高點 >= -15% 且 ATR14% >= 2.1% 且 季線乖離率 >= 4.0% 且 主力買超 > 0張
+            atr14_pct_0 = float(target_row["atr14_pct"])
+            ma60_bias_0 = float(target_row["ma60_bias"])
+            major_net_0 = float(target_row["major_net"])
+
+            cond_ta_atr = atr14_pct_0 >= 2.1
+            cond_ta_ma60_bias = ma60_bias_0 >= 4.0
+            cond_ta_major_buy = major_net_0 > 0.0
+
+            hit = cond_ta_atr and cond_ta_ma60_bias and cond_ta_major_buy
+            track_name = "Track A (強勢高位軌 A-SF2)"
+
+            sub_info = {
+                "觸發價格": close_0,
+                "當日成交量": f"{vol_0 / 1000.0:,.0f}張",
+                "單筆均張": f"{spt_0:.2f}",
+                "通關軌道": track_name,
+                "距52W高點": f"{dist_52w_high_0:.2f}%",
+                "14日ATR波動率": f"{atr14_pct_0:.2f}%",
+                "季線乖離率": f"{ma60_bias_0:.2f}%",
+                "主力買超": f"{major_net_0:.0f}張",
+            }
+            return hit, track_name, sub_info
+        else:
+            # Track B (低位打底軌 B-SF3): 距52W高點 < -15% 且 年線乖離率 >= -10.0% 且 季線乖離率 >= 2.0% 且 季線扣抵 > 0%
+            ma60_bias_0 = float(target_row["ma60_bias"])
+            ma60_deduct_bias_0 = float(target_row["ma60_deduct_bias"])
+            ma240_bias_0 = float(target_row["ma240_bias"])
+
+            cond_tb_ma240 = ma240_bias_0 >= -10.0
+            cond_tb_ma60_bias = ma60_bias_0 >= 2.0
+            cond_tb_ma60_deduct = ma60_deduct_bias_0 > 0.0
+
+            hit = cond_tb_ma240 and cond_tb_ma60_bias and cond_tb_ma60_deduct
+            track_name = "Track B (低位打底軌 B-SF3)"
+
+            sub_info = {
+                "觸發價格": close_0,
+                "當日成交量": f"{vol_0 / 1000.0:,.0f}張",
+                "單筆均張": f"{spt_0:.2f}",
+                "通關軌道": track_name,
+                "距52W高點": f"{dist_52w_high_0:.2f}%",
+                "季線乖離率": f"{ma60_bias_0:.2f}%",
+                "年線乖離率": f"{ma240_bias_0:.2f}%",
+            }
+            return hit, track_name, sub_info
+
+    # =========================================================================
+    # 兩階段無未來視角雙軌檢驗邏輯
+    # =========================================================================
+
+    # A. 優先檢驗第一軌 (Track A: 當日 Tbase 即買進日，delay_days = 0)
+    row_tbase_0 = df_single.iloc[-1]
+    df_past_0 = df_single.iloc[:-1]
+    hit_0, track_0, metrics_0 = _trigger_base_signal(df_past_0, row_tbase_0)
+
+    if hit_0 and "Track A" in track_0:
+        close_confirm = float(row_tbase_0["close"])
+        stop_loss_price = round(close_confirm * 0.90, 2)
+
+        if verbose:
+            print("\n" + "=" * 75)
+            print(
+                f"🔔 [{func_name}] 股票: {row_tbase_0['stock_id']} | 日期: {row_tbase_0['date']} | 通道: {track_0}"
+            )
+            print("-" * 75)
+            print("  [✓] 1. 內嵌函數點火驗證 : Tbase 發動日即時買進 (delay_days=0)")
+            print(f"  [✓] 2. 雙軌位階通道 ➔ 【{track_0}】")
+            print("-" * 75)
+            print("🎯 最終觸發結果: 🔥 [觸發 F1_1208_2 雙軌無未來視角旗艦策略]")
+            print("=" * 75 + "\n")
+
+        info = make_info(
+            strategy_name=func_name,
+            position="10% (標準倉位)",
+            stop_loss=f"{stop_loss_price:.2f} 元 (-10.0% 硬停損)",
+            advice=f"通過 F1 1208_2 策略 ({track_0}) 條件篩選，建議掛緊 {stop_loss_price:.2f} 元 (-10.0%) 移動硬停損單。",
+            doc_ref="F1_筆張現形_1208_2雙軌無未來視角旗艦版",
+            delay_days=0,
+            **metrics_0,
+        )
+        return True, info
+
+    # B. 若未命中第一軌，檢驗第二軌 (Track B: 歷史 Tbase 動態定錨於 -(1 + delay_days) 筆，當日為 T_confirm)
+    tbase_pos = -(1 + delay_days)
+    row_tbase = df_single.iloc[tbase_pos]
+    df_past = df_single.iloc[:tbase_pos]
+    hit_b, track_b, metrics_b = _trigger_base_signal(df_past, row_tbase)
+
+    if hit_b and "Track B" in track_b:
+        close_tbase = metrics_b["觸發價格"]
+        row_confirm = df_single.iloc[-1]  # 今天 (T_confirm / Tbase + delay_days)
+        close_confirm = float(row_confirm["close"])
+        easy_confirm = float(row_confirm["easy_line"])
+
+        # 純粹拿「今天的收盤價」與「delay_days 天前的歷史收盤價」即時計算，絕無前瞻未來欄位
+        confirm_return = (
+            (close_confirm - close_tbase) / close_tbase
+            if close_tbase > 0
+            else -999.0
+        )
+        right_side_pass = (confirm_return >= 0.0) and (
+            close_confirm >= easy_confirm
+        )
+
+        if right_side_pass:
+            stop_loss_price = round(close_confirm * 0.90, 2)
+            confirm_track_label = f"Track B (低位打底軌 B-SF3 T+{delay_days}右側確認過關)"
+
+            if verbose:
+                print("\n" + "=" * 75)
+                print(
+                    f"🔔 [{func_name}] 股票: {row_confirm['stock_id']} | Tbase發動日: {row_tbase['date']} ➔ 買進日: {row_confirm['date']} | 通道: {confirm_track_label}"
+                )
+                print("-" * 75)
+                print(
+                    f"  [✓] 1. 內嵌函數點火驗證 : Tbase ({delay_days}天前: {row_tbase['date']}) 發動日基礎條件通關"
+                )
+                print(f"  [✓] 2. 雙軌位階通道 ➔ 【{confirm_track_label}】")
+                print(
+                    f"       └─ [外置驗證] T+{delay_days} 右側 Confirmation : 累積報酬率 = {confirm_return*100:+.2f}% (>=0.0%) 且守住輕鬆線"
+                )
+                print("-" * 75)
+                print("🎯 最終觸發結果: 🔥 [觸發 F1_1208_2 雙軌無未來視角旗艦策略]")
+                print("=" * 75 + "\n")
+
+            info = make_info(
+                strategy_name=func_name,
+                position="10% (標準倉位)",
+                stop_loss=f"{stop_loss_price:.2f} 元 (-10.0% 硬停損)",
+                advice=f"通過 F1 1208_2 策略 ({confirm_track_label}) 驗證，於 {row_tbase['date']} 點火、{row_confirm['date']} (T+{delay_days}) 確認，建議掛緊 {stop_loss_price:.2f} 元 (-10.0%) 移動硬停損單卡位。",
+                doc_ref="F1_筆張現形_1208_2雙軌無未來視角旗艦版",
+                delay_days=delay_days,
+                買進價格=close_confirm,
+                **{
+                    f"Tbase+{delay_days}觀察期報酬": (
+                        f"{confirm_return * 100:.2f}%"
+                    ),
+                    **metrics_b,
+                },
+            )
+            return True, info
+
+    return False, {}
+
 def st_qiantang_f2_volume_breakout_1208_1(
     df_single: pd.DataFrame,
     profile: dict = None,
