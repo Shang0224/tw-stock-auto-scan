@@ -24,6 +24,7 @@ from utils.analytics import PULLBACK_LIMIT_PCT
 
 # 2. 匯入 7 大多方選股策略與優化策略
 from strategy.qiantang_strategies import (
+    st_qiantang_f1_spt_growth_1208_1,
     st_qiantang_f1_spt_growth_1208,
     st_qiantang_f1_spt_growth,      # 筆張現形
     st_qiantang_f1_spt_growth_20261121,
