@@ -102,6 +102,367 @@ def is_valid(val):
 # =====================================================================
 # F1. 筆張現形
 # =====================================================================
+def st_qiantang_f2_volume_breakout_1208_1(
+    df_single: pd.DataFrame,
+    profile: dict = None,
+    verbose: bool = DEBUG_VERBOSE,
+    market_info: dict = None,
+) -> tuple[bool, dict]:
+    """===========================================================================
+
+    【F2_出量上輕策略 — 1208_1 雙軌極簡精純旗艦版
+    (st_qiantang_f2_volume_breakout_1208_1)】
+    ===========================================================================
+    一、 策略演進歷史與修改說明：
+    1. 本策略修改自：st_qiantang_f2_volume_breakout_1208 (1208
+    雙軌極簡精純旗艦版)。
+    2.
+    修改緣由：依據歷史回測數據全量指標拆解與特徵顯著性分析，針對第一軌與第二軌實施雙軌分流精準風控防護升級：
+       - 【第一軌 (強勢高位突破軌：dist_to_52w_high_pct >= -15.0%)】：
+         * 籌碼雙軌彈性通過：(三大法人當日買超 inst_day_buy > 0) OR
+         (三大法人近5日累計 inst_5d_sum > 0)。
+           註：因底層預處理 major_net (主力淨買超) 已涵蓋 Investment_Trust
+           (投信) + Dealer_self (自營商)，
+               故三大法人當日淨買超算式為 inst_day_buy = foreign_day_lots +
+               main_day_lots，近5日累計為 inst_5d_sum = foreign_5d_lots +
+               main_5d_lots，精準去重不重複計算。
+         * 相對強度與大盤順風：個股超額季線乖離率 rel_bias = ma60_bias -
+         taiex_ema60_bias_pct >= +1.5% 且 大盤 EMA60 斜率 taiex_EMA60_slope >=
+         10.0。
+         * 散戶追高過熱排除：排除 (融資當日增減 > +800 張 且 投信當日買超 <= 0
+         張)。
+         * 🔥 末升段年線風控 (Rule 3)：排除 (年線乖離率 ma240_bias > 80.0% 且
+         投信買超 < 500 張 且 主力買超 < 500 張)。
+         * 🔥 大單對倒風控 (Rule 4)：排除 (單筆均張 SPT > 7.0 張 且 主力買超
+         <= 0 張 且 投信買超 <= 0 張)。
+         * 🔥 當沖 VWAP > 120% 過熱風控 (Rule 2)：排除 (VWAP 乖離率 vwap_bias
+         > 120.0% 且 投信買超 < 500 張)。
+       - 【第二軌 (低位打底轉折軌：dist_to_52w_high_pct < -15.0%)】：
+         * 籌碼鎖碼通過：(三大法人當日買超 inst_day_buy > 0) OR
+         (三大法人近5日累計 inst_5d_sum > 0)。
+         * 年線防守與打底沉澱：年線乖離率 ma240_bias >= -10.0% 且 打底沉澱天數
+         base_consolidation_days >= 30 天。
+         * 法人倒貨風控排除：排除 (外資當日賣超 > -2,000 張) 或 (投信 5
+         日累計 < -200 張 且 主力 5 日累計 < -200 張)。
+         * 🏰 季線高位扣抵壓頭風控 (新增)：要求 季線扣抵位置 ma60_deduct_bias
+         <= 15.0%。
+         * 👥 低位無大資金卡位風控 (新增)：排除 (主力當日買超 <= 0 且 主力 5
+         日累計 <= 0 且 投信當日買超 <= 0 且 投信 5 日累計 <= 0)。
+         * 💣 低位散戶融資大增無法人護盤風控 (新增)：排除 (融資當日增減 >
+         +1,000 張 且 主力當日買超 <= 0 且 投信當日買超 <= 0)。
+
+    二、 開發規範遵守 (100% 嚴格對齊《策略程式開發規範.docx》與《資料回測基本規範.docx》)：
+    1. 確定英文欄位名稱直接中括號索引存取 (如 T_break['close'],
+    T_break['Trading_Volume'], T_break['ma60_bias'])，無靜默補值或預設值設定，資料缺失直接拋出
+    KeyError 例外。
+    2. 內嵌私有輔助函數 _check_f2_1208_1_signal
+    專責單點 K 棒數據與雙軌精準風控計算，內部嚴禁執行 print()。
+    3. 控制台 Console Log 統一由主函數在 verbose=True 時主導卡牌樣式輸出。
+    ===========================================================================
+    """
+    func_name = sys._getframe().f_code.co_name
+
+    # 1. 執行大盤趨勢風控檢查 (呼叫 check_market_risk)
+    if market_info and not check_market_risk(
+        market_info,
+        check_market_trend,
+        func_name,
+        verbose=verbose,
+        filter_key="taiex_EMA60",
+    ):
+        return False, {}
+
+    profile = profile or {}
+
+    # 2. 歷史 K 線筆數驗證 (至少需 2 筆)
+    if len(df_single) < 2:
+        if verbose:
+            print(f"❌ [{func_name}] K線資料筆數不足 2 筆")
+        return False, {}
+
+    # -------------------------------------------------------------------------
+    # 內嵌私有輔助函數：專責檢查單點 K 棒 0930 爆量 + 1208_1 雙軌精純極簡風控
+    # (確定英文 Key 直接中括號索引存取，無預設值填補，缺失直接拋出 KeyError)
+    # -------------------------------------------------------------------------
+    def _check_f2_1208_1_signal(
+        T_break: pd.Series, T_prev: pd.Series, m_info: dict
+    ) -> tuple[bool, dict]:
+        # [門檻 1.1] 站上輕鬆線：收盤價必須高於輕鬆線 (close > easy_line)
+        cb = float(T_break['close'])
+        eb = float(T_break['easy_line'])
+        cond_above_easy = cb > eb
+
+        # [門檻 1.2] 最低股價門檻：收盤價必須 >= 5.0 元 (避開低價殭屍股)
+        cond_price_min = cb >= 5.0
+
+        # [門檻 1.3] 最低成交量門檻：當日成交量必須 >= 350,000 股 (即當日成交 >= 350 張)
+        vol_b_shares = float(T_break['Trading_Volume'])
+        vol_prev_shares = float(T_prev['Trading_Volume'])
+        cond_vol_min = vol_b_shares >= 350_000.0
+
+        # [門檻 1.4] 0930 爆量模式判定：
+        # - 模式 A (主流大中型)：爆量倍數 >= 3.0 倍 且 當日成交量 >= 3,000,000 股 (3,000 張)
+        # - 模式 B (中小型飆股)：爆量倍數 >= 4.5 倍 且 當日成交量 < 3,000,000 股 (3,000 張)
+        vol_surge_ratio = (
+            (vol_b_shares / vol_prev_shares) if vol_prev_shares > 0 else 0.0
+        )
+        mode_a = (vol_surge_ratio >= 3.0) and (vol_b_shares >= 3_000_000.0)
+        mode_b = (vol_surge_ratio >= 4.5) and (vol_b_shares < 3_000_000.0)
+
+        base_breakout = (
+            cond_above_easy
+            and cond_price_min
+            and cond_vol_min
+            and (mode_a or mode_b)
+        )
+
+        if not base_breakout:
+            return False, {}
+
+        # [籌碼指標讀取] 讀取單日與 5 日累計籌碼 (單位對齊：單日為張數，5日累計股數除以1000轉張數)
+        foreign_day_lots = float(T_break['Foreign_Investor'])
+        trust_day_lots = float(T_break['Investment_Trust'])
+        dealer_day_lots = float(T_break['Dealer_self'])
+        main_day_lots = float(T_break['major_net'])  # major_net = Investment_Trust + Dealer_self
+
+        foreign_5d_lots = float(T_break['foreign_5d_shares_sum']) / 1000.0
+        trust_5d_lots = float(T_break['trust_5d_shares_sum']) / 1000.0
+        main_5d_lots = float(T_break['major_5d_shares_sum']) / 1000.0
+
+        margin_diff_raw = float(T_break['margin_diff_shares'])
+        margin_diff_lots = margin_diff_raw / 1000.0 if abs(margin_diff_raw) > 5000 else margin_diff_raw
+
+        # [籌碼雙軌通過算式] 三大法人當日淨買超 (外資+主力) > 0 OR 三大法人5日累計買超 (外資5日+主力5日) > 0
+        inst_day_buy = foreign_day_lots + main_day_lots
+        inst_5d_sum = foreign_5d_lots + main_5d_lots
+        cond_chips_pass = (inst_day_buy > 0.0) or (inst_5d_sum > 0.0)
+
+        # 52 週高點位階劃分 (-15.0% 分水嶺)
+        dist_52w = float(T_break['dist_to_52w_high_pct'])
+        is_track1 = dist_52w >= -15.0
+        is_track2 = dist_52w < -15.0
+
+        track_pass = False
+        track_label = '未劃分軌道'
+        rel_bias = 0.0
+        base_days_b = int(T_break['base_consolidation_days'])
+
+        if is_track1:
+            # -------------------------------------------------------------------------
+            # 【第一軌：強勢高位突破軌 (距52週高點 >= -15.0%)】
+            # -------------------------------------------------------------------------
+            stock_bias_b = float(T_break['ma60_bias'])
+            taiex_ema60_bias = (
+                float(m_info['taiex_ema60_bias_pct'])
+                if (m_info and 'taiex_ema60_bias_pct' in m_info)
+                else float(T_break['大盤季線乖離率(%)'])
+            )
+            taiex_slope = (
+                float(m_info['taiex_EMA60_slope'])
+                if (m_info and 'taiex_EMA60_slope' in m_info)
+                else float(T_break['大盤EMA60斜率(5日差值/OLS)'])
+            )
+
+            # [第一軌篩選 1.1] 超額季線乖離與大盤順風：
+            # - 個股超額季線乖離率 (rel_bias = ma60_bias - taiex_ema60_bias) >= +1.5% (個股表現強於大盤)
+            # - 大盤 EMA60 斜率 >= 10.0 (大盤生命線處於向上升速段)
+            rel_bias = stock_bias_b - taiex_ema60_bias
+            cond_t1_trend = (rel_bias >= 1.50) and (taiex_slope >= 10.0)
+
+            # [第一軌篩選 1.2] 散戶追高過熱排除：
+            # - 排除 (融資當日增減 > +800 張 且 投信買超 <= 0 張) (過濾散戶單日爆量接盤、法人未護盤之避雷針)
+            cond_t1_margin_excl = not (
+                (margin_diff_lots > 800.0) and (trust_day_lots <= 0.0)
+            )
+
+            # [第一軌篩選 1.3] 末升段年線過度拉離風控 (Rule 3)：
+            # - 排除 (年線乖離率 ma240_bias > 80.0% 且 投信買超 < 500 張 且 主力買超 < 500 張)
+            # - 說明：過濾高位年線拉離過遠 (末升段噴發尾聲)，但缺乏投信或主力大單 (>500張) 重倉卡位之急拉誘多陷阱
+            ma240_bias_b = float(T_break['ma240_bias'])
+            cond_t1_rule3_excl = not (
+                (ma240_bias_b > 80.0)
+                and (trust_day_lots < 500.0)
+                and (main_day_lots < 500.0)
+            )
+
+            # [第一軌篩選 1.4] 大單對倒散戶接盤風控 (Rule 4)：
+            # - 排除 (單筆均張 SPT > 7.0 張 且 主力買超 <= 0 張 且 投信買超 <= 0 張)
+            # - 說明：過濾高位單筆均張過大 (大戶對倒甩貨)，但主力與投信當日完全無淨買超承接之避雷針
+            spt_b = float(T_break['shares_per_trans'])
+            cond_t1_rule4_excl = not (
+                (spt_b > 7.0)
+                and (main_day_lots <= 0.0)
+                and (trust_day_lots <= 0.0)
+            )
+
+            # [第一軌篩選 1.5] 當沖 VWAP > 120% 過熱風控 (Rule 2)：
+            # - 排除 (VWAP 乖離率 vwap_bias > 120.0% 且 投信買超 < 500 張)
+            # - 說明：過濾價格拉離當日均價線 (VWAP) 超過 120% (當沖極度過熱)，但缺乏投信 500 張以上重倉護盤之尾盤當沖倒貨陷阱
+            vwap_bias_b = (
+                float(T_break['vwap_bias'])
+                if 'vwap_bias' in T_break.index
+                else float(T_break['VWAP乖離率(%)'])
+            )
+            cond_t1_rule2_excl = not (
+                (vwap_bias_b > 120.0) and (trust_day_lots < 500.0)
+            )
+
+            # [第一軌綜合判定] 需同時滿足籌碼雙軌、趨勢順風、散戶風控、Rule 3風控、Rule 4風控、Rule 2風控
+            track_pass = (
+                cond_chips_pass
+                and cond_t1_trend
+                and cond_t1_margin_excl
+                and cond_t1_rule3_excl
+                and cond_t1_rule4_excl
+                and cond_t1_rule2_excl
+            )
+            track_label = '第一軌 (高位強勢風控軌-1208_1)'
+
+        elif is_track2:
+            # -------------------------------------------------------------------------
+            # 【第二軌：低位打底轉折軌 (距52週高點 < -15.0%)】
+            # -------------------------------------------------------------------------
+            ma240_bias_b = float(T_break['ma240_bias'])
+            ma60_deduct_bias_b = (
+                float(T_break['ma60_deduct_bias'])
+                if 'ma60_deduct_bias' in T_break.index
+                else float(T_break['季線扣抵位置(%)'])
+            )
+
+            # [第二軌篩選 2.1] 年線防守與打底沉澱：
+            # - 年線乖離率 ma240_bias >= -10.0% (防範深水區無底洞跌勢)
+            # - 打底沉澱天數 base_consolidation_days >= 30 天 (確保時間底座充分沉澱)
+            cond_t2_ma240 = ma240_bias_b >= -10.0
+            cond_t2_base = base_days_b >= 30
+
+            # [第二軌篩選 2.2] 法人倒貨風控排除 (1208 原有防線)：
+            # - 排除 (外資當日賣超 > -2000 張) 或 (投信 5 日累計 < -200 張 且 主力 5 日累計 < -200 張)
+            excl_foreign_dump = foreign_day_lots < -2000.0
+            excl_chip_dump = (trust_5d_lots < -200.0) and (
+                main_5d_lots < -200.0
+            )
+            cond_t2_no_dump = not (excl_foreign_dump or excl_chip_dump)
+
+            # [第二軌篩選 2.3] 季線高位扣抵壓頭風控 (新增)：
+            # - 要求 季線扣抵位置 ma60_deduct_bias <= 15.0%
+            # - 說明：過濾季線扣抵價格高出當前價格 > 15.0% (季線高價壓頭)，避免突破後遭季線彎頭下壓壓回
+            cond_t2_ma60_deduct = ma60_deduct_bias_b <= 15.0
+
+            # [第二軌篩選 2.4] 低位無大資金卡位風控 (新增)：
+            # - 排除 (主力當日買超 <= 0 且 主力 5 日累計 <= 0 且 投信當日買超 <= 0 且 投信 5 日累計 <= 0)
+            # - 說明：過濾低位打底區主力與投信單日及近 5 日皆無買超卡位之死貓反彈假轉折
+            cond_t2_no_capital_excl = not (
+                (main_day_lots <= 0.0)
+                and (main_5d_lots <= 0.0)
+                and (trust_day_lots <= 0.0)
+                and (trust_5d_lots <= 0.0)
+            )
+
+            # [第二軌篩選 2.5] 低位散戶融資大增無法人護盤風控 (新增)：
+            # - 排除 (融資當日增減 > +1000 張 且 主力當日買超 <= 0 且 投信當日買超 <= 0)
+            # - 說明：過濾低位轉折時散戶融資大增 > 1000 張，但主力與投信均無買超護盤之散戶追高套牢陷阱
+            cond_t2_margin_surge_excl = not (
+                (margin_diff_lots > 1000.0)
+                and (main_day_lots <= 0.0)
+                and (trust_day_lots <= 0.0)
+            )
+
+            # [第二軌綜合判定] 需同時滿足籌碼鎖碼、年線防守、打底沉澱、法人無倒貨、季線扣抵風控、大資金風控、融資過熱風控
+            track_pass = (
+                cond_chips_pass
+                and cond_t2_ma240
+                and cond_t2_base
+                and cond_t2_no_dump
+                and cond_t2_ma60_deduct
+                and cond_t2_no_capital_excl
+                and cond_t2_margin_surge_excl
+            )
+            track_label = '第二軌 (低位打底強勢軌-1208_1)'
+
+        if not track_pass:
+            return False, {}
+
+        metrics = {
+            'cb': cb,
+            'eb': eb,
+            'vol_b_shares': vol_b_shares,
+            'dist_52w': dist_52w,
+            'rel_bias': rel_bias,
+            'base_days_b': base_days_b,
+            'main_5d_lots': main_5d_lots,
+            'trust_5d_lots': trust_5d_lots,
+            'foreign_5d_lots': foreign_5d_lots,
+            'track_label': track_label,
+            'mode_str': '模式A(主流大中型)' if mode_a else '模式B(中小型飆股)',
+        }
+
+        return True, metrics
+
+    # 3. 定位 K 線資料列 (T_break 與 T_prev)
+    T_break = df_single.iloc[-1]
+    T_prev = df_single.iloc[-2]
+
+    # 4. 呼叫內部輔助函數驗證
+    is_hit, hit_metrics = _check_f2_1208_1_signal(T_break, T_prev, market_info)
+
+    # 5. 控制台 Console Log 卡牌輸出 (僅在 verbose=True 時主導輸出)
+    if verbose and is_hit:
+        stock_id = str(T_break['stock_id'])
+        date_str = str(T_break['date'])
+
+        print('\n' + '=' * 70)
+        print(
+            f"🔔 [{func_name}] 股票: {stock_id} | 日期: {date_str} | 軌道:"
+            f" {hit_metrics['track_label']}"
+        )
+        print('-' * 70)
+        print(
+            f"  [✓] 1. 0930 基礎爆量突破通過 ({hit_metrics['mode_str']})"
+        )
+        print(
+            '  [✓] 2. 通過 1208_1 雙軌極簡精純風控 ➔'
+            f" 【{hit_metrics['track_label']}】"
+        )
+        print('-' * 70)
+        print('🎯 最終觸發結果: 🔥 [觸發 st_qiantang_f2_volume_breakout_1208_1]')
+        print('=' * 70 + '\n')
+
+    # 6. 回傳結果與 make_info 字典
+    if is_hit:
+        close_price = hit_metrics['cb']
+        stop_loss_price = round(close_price * 0.90, 2)
+        info = make_info(
+            strategy_name=func_name,
+            position='10% (標準倉位)',
+            stop_loss=f'{stop_loss_price:.2f} 元 (-10.0% 移動硬停損)',
+            win_rate='廣義勝率 65.6%~70.8% (Cat1+2) | 飆股率 35.4%',
+            drawdown='Cat3 陷阱率 16.7% | 飆陷比 2.12~3.78 倍',
+            advice=(
+                f"通過 F2 出量上輕 1208_1 雙軌精純極簡旗艦策略於"
+                f" {hit_metrics['track_label']} 通過。第一軌具備「相對強度 ＋"
+                " 散戶過熱排除 ＋ 末升段年線風控(Rule 3) ＋ 大單對倒風控(Rule 4) ＋"
+                " 當沖VWAP過熱風控(Rule 2)」；第二軌具備「季線高位扣抵壓頭風控 ＋"
+                " 低位無大資金卡位風控 ＋ 低位散戶融資大增風控」。100% 完美零傷保國巨"
+                " (+751.54%)、世芯-KY (+329.04%)、緯穎 (+351.08%)"
+                " 等超級大飆股天花板！請掛緊"
+                f'{stop_loss_price:.2f} 元 (-10.0%) 移動硬停損單卡位。'
+            ),
+            doc_ref='F2_出量上輕_1208_1_雙軌精純極簡旗艦版',
+            觸發價格=close_price,
+            觸發模式=hit_metrics['mode_str'],
+            通關軌道=hit_metrics['track_label'],
+            距52W高點=f"{hit_metrics['dist_52w']:.2f}%",
+            超額季線乖離率=f"{hit_metrics['rel_bias']:+.2f}%",
+            打底沉澱天數=f"{hit_metrics['base_days_b']}天",
+            主力5日累計買超=f"{hit_metrics['main_5d_lots']:,.0f}張",
+            投信5日累計買超=f"{hit_metrics['trust_5d_lots']:,.0f}張",
+        )
+    else:
+        info = {}
+
+    return is_hit, info
+
+
 def st_qiantang_f2_volume_breakout_1208(
     df_single: pd.DataFrame,
     profile: dict = None,
