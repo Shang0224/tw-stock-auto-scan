@@ -102,6 +102,119 @@ def is_valid(val):
 # =====================================================================
 # F1. 筆張現形
 # =====================================================================
+def st_qiantang_f1_spt_growth_1208(
+    df_single: pd.DataFrame,
+    profile: dict = None,
+    verbose: bool = DEBUG_VERBOSE,
+    market_info: dict = None,
+) -> tuple[bool, dict]:
+    """
+    ===========================================================================
+    【F1_筆張現形 - 1208 原始點火純淨版】
+    策略名稱：st_qiantang_f1_spt_growth_1208
+
+    一、 策略修訂與設計哲學：
+    1. 本策略修訂自 st_qiantang_f1_spt_growth (F1 筆張現形 - 標準基礎校正版)。
+    2. 修改原因：依據指示完全還原 F1 筆張現形最原始的選股點火邏輯，移除後續版本
+       所加入之單筆均張爆發倍數 (1.15x)、相對爆量倍數 (1.3x)、成交金額防線 (1000萬)、
+       輕鬆線低乖離限制 (<=1.08) 與季線多頭保護 (>=MA60) 等進階濾網，
+       僅保留最原始的三行純粹點火條件，測試基礎原型動能。
+    3. 核心 3 大原始點火條件：
+       - 1. 上輕鬆：當日收盤價高於輕鬆線 (close_0 > easy_0)。
+       - 2. 單筆均張連續 2 日遞增：張/筆 > 1天前的張/筆 > 2天前的張/筆 (spt_0 > spt_1 > spt_2)。
+       - 3. 當日成交量門檻：成交量 >= 500 張 (Trading_Volume >= 500,000 股)。
+
+    二、 開發規範遵守 (100% 嚴格對齊《策略程式開發規範.docx》)：
+    1. 確定的純英文欄位直接中括號索引存取 (如 today['close'])，零靜默補值與 Fallback，
+       若欄位缺失直接拋出 KeyError 例外。
+    2. 保持階層化 Console 除錯日誌卡牌輸出。
+    3. 呼叫 make_info 標準工廠函式封裝回傳資訊。
+    ===========================================================================
+    """
+    func_name = sys._getframe().f_code.co_name
+
+    # 1. 大盤趨勢風控檢查 (未通過則直接中斷)
+    if not check_market_risk(
+        market_info,
+        check_market_trend,
+        func_name,
+        verbose=verbose,
+        filter_key="taiex_EMA60",
+    ):
+        return False, {}
+
+    profile = profile or {}
+
+    # 2. 歷史 K 線筆數驗證 (需至少 3 筆資料以判定單筆均張連續 2 日遞增)
+    if len(df_single) < 3:
+        if verbose:
+            print(f"❌ [{func_name}] K線資料筆數不足 3 筆 (目前: {len(df_single)})")
+        return False, {}
+
+    today = df_single.iloc[-1]
+    d1 = df_single.iloc[-2]
+    d2 = df_single.iloc[-3]
+
+    # 3. 確定純英文欄位直接中括號索引存取 (缺失即由 Python 原生拋出 KeyError，無 Fallback)
+    close_0 = float(today["close"])
+    easy_0 = float(today["easy_line"])
+    vol_0 = float(today["Trading_Volume"])  # 單位：股數
+    spt_0 = float(today["shares_per_trans"])
+    spt_1 = float(d1["shares_per_trans"])
+    spt_2 = float(d2["shares_per_trans"])
+
+    # 4. 原始公式三大條件計算
+    cond1_above_easy = close_0 > easy_0  # 上輕鬆：收盤價 > 輕鬆線
+    cond2_spt_growing = spt_0 > spt_1 > spt_2  # 張/筆 > 1天前的張/筆 > 2天前的張/筆
+    cond3_volume_ok = vol_0 >= 500 * 1000  # 成交量 >= 500 張 (500,000 股)
+
+    is_hit = cond1_above_easy and cond2_spt_growing and cond3_volume_ok
+
+    # 5. 控制台卡片樣式 Console Log 輸出 (verbose=True)
+    if verbose:
+        stock_id = str(today["stock_id"])
+        date_str = str(today["date"])
+        vol_lots = vol_0 / 1000.0
+
+        print("\n" + "=" * 70)
+        print(f"🔔 [{func_name}] 股票: {stock_id} | 日期: {date_str}")
+        print("-" * 70)
+        print(
+            f"  [{'✓' if cond1_above_easy else '✕'}] 1. 收盤價站上輕鬆線 (上輕鬆) : Close=${close_0:.2f} vs Easy=${easy_0:.2f}"
+        )
+        print(
+            f"  [{'✓' if cond2_spt_growing else '✕'}] 2. 單筆均張連續2日遞增 : {spt_0:.2f} > {spt_1:.2f} > {spt_2:.2f}"
+        )
+        print(
+            f"  [{'✓' if cond3_volume_ok else '✕'}] 3. 成交量 >= 500張 : 當日成交量={vol_lots:,.0f}張 (>= 500張)"
+        )
+        print("-" * 70)
+        print(
+            f"🎯 最終觸發結果: {'🔥 [觸發 F1_1208 原始點火純淨策略]' if is_hit else '⚪ [未觸發]'}"
+        )
+        print("=" * 70 + "\n")
+
+    # 6. 回傳標準 make_info 字典封裝
+    stop_loss_price = round(close_0 * 0.90, 2)
+    info = (
+        make_info(
+            strategy_name=func_name,
+            position="10% (標準倉位)",
+            stop_loss=f"{stop_loss_price:.2f} 元 (-10.0% 硬停損)",
+            advice="通過 F1 筆張現形原始點火條件篩選，單筆均張連續遞增且突破輕鬆線，建議掛緊 -10.0% 移動硬停損單卡位。",
+            doc_ref="F1_筆張現形_1208原始點火純淨版",
+            觸發價格=close_0,
+            當日成交量=f"{vol_0 / 1000.0:,.0f}張",
+            單筆均張=f"{spt_0:.2f}",
+            輕鬆線價格=f"{easy_0:.2f}",
+        )
+        if is_hit
+        else {}
+    )
+
+    return is_hit, info
+
+
 def st_qiantang_f1_spt_growth_1205(
     df_single: pd.DataFrame,
     profile: dict = None,
