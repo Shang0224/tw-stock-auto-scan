@@ -259,7 +259,7 @@ def st_qiantang_f1_spt_growth_1210(
   is_hit = False
   hit_metrics = {}
 
-  for delay_days in:
+  for delay_days in [0, 1, 2, 3]:
     pos_break = -(1 + delay_days)
     if len(df_single) < abs(pos_break) + 1:
       continue
