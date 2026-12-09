@@ -461,7 +461,7 @@ def st_qiantang_f1_spt_growth_1209(
             f" (T, delay_days={d_days}) 確認進場，建議掛緊 {stop_loss_price:.2f} 元"
             " (-10.0%) 移動硬停損單卡位。"
         ),
-        doc_ref="F1_筆張現形_1208_1雙軌強度分流與時間視窗確認旗艦版",
+        doc_ref="F1_筆張現形_1209雙軌強度分流與時間視窗確認旗艦版",
         delay_days=d_days,
         觸發價格=close_tbase,
         買進價格=close_buy,
