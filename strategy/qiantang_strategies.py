@@ -102,6 +102,339 @@ def is_valid(val):
 # =====================================================================
 # F1. 筆張現形
 # =====================================================================
+def st_qiantang_f1_spt_growth_1210(
+    df_single: pd.DataFrame,
+    profile: dict = None,
+    verbose: bool = DEBUG_VERBOSE,
+    market_info: dict = None,
+) -> tuple[bool, dict]:
+  """===========================================================================
+
+  【F1_筆張現形 — 1210 雙軌強度分流與精準右側確認旗艦策略
+  (st_qiantang_f1_spt_growth_1210)】
+  ===========================================================================
+  一、 策略演進歷史與修改說明：
+  1. 本策略修訂自：st_qiantang_f1_spt_growth_1208 (F1 筆張現形 1208 原始點火版)。
+  2. 修正重點 (徹底修復 1209 過度誤殺飆股與未過濾假點火之缺點)：
+     - 通道 1 (T0 卡位)：放寬上影線至 <= 25%、實體紅 K >= 40%，但引入「主力鎖碼濃度
+  major_net / volume >= 5%」，
+       精準救回長上影線甩轎飆股，同時剔除散戶追高假點火。
+     - 通道 2 (T-1 強攻)：取消死板 +1% 續漲要求，改為「價格守住發動日紅 K
+  實體中點」，保留第 2 天停頓蓄勢之飆股。
+     - 通道 3 (T-2 復甦)：洗盤不破底且今日收紅守開盤價，去除無效 K 棒限制。
+     - 通道 4 (T-3 鎖碼)：解鎖跨軌道通用，累積報酬 >= 0% 且強勢守住輕鬆線。
+  ===========================================================================
+  """
+  func_name = sys._getframe().f_code.co_name
+
+  # 1. 執行大盤趨勢風控檢查 (未通過則直接中斷)
+  if market_info and not check_market_risk(
+      market_info,
+      check_market_trend,
+      func_name,
+      verbose=verbose,
+      filter_key="taiex_EMA60",
+  ):
+    return False, {}
+
+  profile = profile or {}
+
+  # 2. 歷史 K 線筆數長度動態驗證 (MA60 均線基礎需 60 筆，再加上右側 Confirmation 最大觀察窗口 3
+  # 天)
+  max_delay_window = 3
+  if len(df_single) < 60 + max_delay_window:
+    if verbose:
+      print(
+          f"❌ [{func_name}] K線資料筆數不足 {60 + max_delay_window} 筆 (目前:"
+          f" {len(df_single)})"
+      )
+    return False, {}
+
+  # -------------------------------------------------------------------------
+  # 內嵌私有輔助函數：專責檢查單點 K 棒 Tb 發動日點火與雙軌前置選股門檻
+  # (_check_f1_1210_signal，回傳純英文 Key 指標字典，附帶中文說明註解)
+  # -------------------------------------------------------------------------
+  def _check_f1_1210_signal(
+      df_past_data: pd.DataFrame, target_row: pd.Series, m_info: dict
+  ) -> tuple[bool, dict]:
+    """檢驗目標 K 棒 target_row (即 Tb 發動日) 是否滿足 F1 起漲點火與雙軌前置選股門檻。"""
+    if len(df_past_data) < 2:
+      return False, {}
+
+    # 確定純英文欄位直接中括號索引存取 (若欄位缺失直接拋出 KeyError 例外)
+    close_0 = float(target_row["close"])
+    open_0 = float(target_row["open"])
+    max_0 = float(target_row["max"])
+    min_0 = float(target_row["min"])
+    easy_0 = float(target_row["easy_line"])
+    vol_0 = float(target_row["Trading_Volume"])  # 成交量 (單位: 股數)
+    spt_0 = float(target_row["shares_per_trans"])  # 單筆均張 (單位: 張/筆)
+
+    d1_sub = df_past_data.iloc[-1]
+    d2_sub = df_past_data.iloc[-2]
+    spt_1 = float(d1_sub["shares_per_trans"])
+    spt_2 = float(d2_sub["shares_per_trans"])
+
+    # F1 1208 原始點火三大基礎條件判定
+    cond1_above_easy = close_0 > easy_0
+    cond2_spt_growing = spt_0 > spt_1 > spt_2
+    cond3_volume_ok = vol_0 >= 500 * 1000
+
+    base_f1_hit = cond1_above_easy and cond2_spt_growing and cond3_volume_ok
+    if not base_f1_hit:
+      return False, {}
+
+    dist_52w_0 = float(target_row["dist_to_52w_high_pct"])
+    margin_usage_0 = float(target_row["margin_usage_pct"])
+
+    if margin_usage_0 < 0.8:
+      return False, {}
+
+    upper_shadow_0 = float(target_row["upper_shadow_ratio"])
+    body_ratio_0 = float(target_row["body_ratio"])
+    is_track_a = dist_52w_0 >= -15.0
+
+    track_pass = False
+    track_label = "未劃分軌道"
+
+    if is_track_a:
+      atr14_0 = float(target_row["atr14_pct"])
+      ma60_bias_0 = float(target_row["ma60_bias"])
+      major_net_0 = float(target_row["major_net"])
+
+      cond_ta_atr = atr14_0 >= 2.1
+      cond_ta_ma60_bias = ma60_bias_0 >= 4.0
+      cond_ta_major_buy = major_net_0 > 0.0
+
+      track_pass = cond_ta_atr and cond_ta_ma60_bias and cond_ta_major_buy
+      track_label = "Track A (強勢高位軌 A-SF2)"
+    else:
+      ma60_bias_0 = float(target_row["ma60_bias"])
+      ma60_deduct_0 = float(target_row["ma60_deduct_bias"])
+      ma240_bias_0 = float(target_row["ma240_bias"])
+
+      cond_tb_ma240 = ma240_bias_0 >= -10.0
+      cond_tb_ma60_bias = ma60_bias_0 >= 2.0
+      cond_tb_ma60_deduct = ma60_deduct_0 > 0.0
+
+      track_pass = cond_tb_ma240 and cond_tb_ma60_bias and cond_tb_ma60_deduct
+      track_label = "Track B (低位打底軌 B-SF3)"
+
+    if not track_pass:
+      return False, {}
+
+    base_metrics = {
+        "close": close_0,
+        "open": open_0,
+        "max": max_0,
+        "min": min_0,
+        "easy_line": easy_0,
+        "Trading_Volume": vol_0,
+        "shares_per_trans": spt_0,
+        "dist_to_52w_high_pct": dist_52w_0,
+        "margin_usage_pct": margin_usage_0,
+        "upper_shadow_ratio": upper_shadow_0,
+        "body_ratio": body_ratio_0,
+        "ma60_bias": float(target_row["ma60_bias"]),
+        "ma240_bias": float(target_row["ma240_bias"]),
+        "atr14_pct": float(target_row["atr14_pct"]),
+        "major_net": float(target_row["major_net"]),
+        "ma60_deduct_bias": float(target_row["ma60_deduct_bias"]),
+        "is_track_a": is_track_a,
+        "track_label": track_label,
+    }
+
+    return True, base_metrics
+
+  # -------------------------------------------------------------------------
+  # 3. 走訪 delay_days (結構化巡檢 0, 1, 2, 3 四天期觀察窗口)
+  # -------------------------------------------------------------------------
+  today_row = df_single.iloc[-1]
+  close_today = float(today_row["close"])
+  open_today = float(today_row["open"])
+  max_today = float(today_row["max"])
+  min_today = float(today_row["min"])
+  easy_today = float(today_row["easy_line"])
+
+  is_hit = False
+  hit_metrics = {}
+
+  for delay_days in:
+    pos_break = -(1 + delay_days)
+    if len(df_single) < abs(pos_break) + 1:
+      continue
+
+    T_break = df_single.iloc[pos_break]
+    df_past = df_single.iloc[:pos_break]
+
+    is_base_pass, base_metrics = _check_f1_1210_signal(
+        df_past, T_break, market_info
+    )
+    if not is_base_pass:
+      continue
+
+    confirm_pass = False
+    channel_name = ""
+
+    if delay_days == 0:
+      # -----------------------------------------------------------------
+      # 通道 1: delay_days = 0 (T = Tb) Track A 極強當日即時卡位通道
+      # 預估修訂：實體紅 K >= 40%、上影線 <= 25% 且 主力鎖碼濃度 (買超/成交量) >= 5%
+      # -----------------------------------------------------------------
+      if base_metrics["is_track_a"]:
+        body_ratio_0 = base_metrics["body_ratio"]
+        upper_shadow_0 = base_metrics["upper_shadow_ratio"]
+        major_net_0 = base_metrics["major_net"]
+        vol_0 = base_metrics["Trading_Volume"]
+
+        # 計算主力鎖碼濃度 (買超股數 / 當日總成交股數)
+        major_ratio_0 = (
+            (major_net_0 * 1000.0 / vol_0) if vol_0 > 0 else 0.0
+        )
+
+        cond_t0_red = close_today >= open_today
+        cond_t0_body = body_ratio_0 >= 40.0
+        cond_t0_shadow = upper_shadow_0 <= 25.0
+        cond_t0_major_ratio = major_ratio_0 >= 0.05  # 主力大額鎖碼 >= 5%
+
+        confirm_pass = (
+            cond_t0_red
+            and cond_t0_body
+            and cond_t0_shadow
+            and cond_t0_major_ratio
+        )
+        channel_name = "Track A (強勢高位軌 A-SF2 T0主力大額鎖碼卡位過關)"
+
+    elif delay_days == 1:
+      # -----------------------------------------------------------------
+      # 通道 2: delay_days = 1 (T = Tb + 1) Track A T-1 右側強勢攻擊通道
+      # 預估修訂：平開/跳空 (open >= close_1*0.995)、價格守住發動日紅 K 實體中點、低點不破
+      # -----------------------------------------------------------------
+      if base_metrics["is_track_a"]:
+        close_1 = base_metrics["close"]
+        open_1 = base_metrics["open"]
+        min_1 = base_metrics["min"]
+        body_mid_1 = (open_1 + close_1) / 2.0  # 發動日紅 K 實體中點
+
+        cond_t1_open = open_today >= close_1 * 0.995
+        cond_t1_hold_mid = close_today >= body_mid_1  # 守住發動日實體中點
+        cond_t1_red = close_today >= open_today * 0.998
+        cond_t1_low = min_today >= min_1 * 0.98
+
+        confirm_pass = (
+            cond_t1_open and cond_t1_hold_mid and cond_t1_red and cond_t1_low
+        )
+        channel_name = "Track A (強勢高位軌 A-SF2 T-1右側守中點攻擊過關)"
+
+    elif delay_days == 2:
+      # -----------------------------------------------------------------
+      # 通道 3: delay_days = 2 (T = Tb + 2) Track A T-2 洗盤甩轎復甦通道
+      # 預估修訂：2 日洗盤低點不破底 98%，今日 T 轉強收紅 K 且守住發動開盤價 99%
+      # -----------------------------------------------------------------
+      if base_metrics["is_track_a"]:
+        open_2 = base_metrics["open"]
+        min_2 = base_metrics["min"]
+
+        row_shake = df_single.iloc[-2]
+        min_1 = float(row_shake["min"])
+
+        cond_t2_low = (min_1 >= min_2 * 0.98) and (min_today >= min_2 * 0.98)
+        cond_t2_red = close_today >= open_today
+        cond_t2_hold = close_today >= open_2 * 0.99
+
+        confirm_pass = cond_t2_low and cond_t2_red and cond_t2_hold
+        channel_name = "Track A (強勢高位軌 A-SF2 T-2洗盤甩轎復甦過關)"
+
+    elif delay_days == 3:
+      # -----------------------------------------------------------------
+      # 通道 4: delay_days = 3 (T = Tb + 3) 跨軌道低位鎖碼與延伸洗盤確認通道
+      # 預估修訂：3天前 Tb 點火，今日 T (T+3) 累積報酬率 >= 0.0% 且強勢守住當日輕鬆線
+      # -----------------------------------------------------------------
+      close_3 = base_metrics["close"]
+      confirm_return = (
+          (close_today - close_3) / close_3 if close_3 > 0 else -999.0
+      )
+
+      cond_t3_return = confirm_return >= 0.0
+      cond_t3_easy = close_today >= easy_today
+
+      confirm_pass = cond_t3_return and cond_t3_easy
+      track_prefix = "Track A" if base_metrics["is_track_a"] else "Track B"
+      channel_name = f"{track_prefix} (T-3延伸洗盤鎖碼確認過關)"
+
+    if confirm_pass:
+      is_hit = True
+      hit_metrics = base_metrics
+      hit_metrics["channel_name"] = channel_name
+      hit_metrics["delay_days"] = delay_days
+      hit_metrics["buy_price"] = close_today
+      break
+
+  # 4. 控制台 Console Log 卡牌樣式輸出
+  if verbose and is_hit:
+    stock_id_str = str(today_row["stock_id"])
+    date_today_str = str(today_row["date"])
+    ch_label = hit_metrics["channel_name"]
+    d_days = hit_metrics["delay_days"]
+
+    row_tbase_hit = df_single.iloc[-(1 + d_days)]
+    date_tbase_str = str(row_tbase_hit["date"])
+
+    print("\n" + "=" * 75)
+    print(
+        f"🔔 [{func_name}] 股票: {stock_id_str} | Tb發動日: {date_tbase_str} ➔"
+        f" 買進日(T): {date_today_str} (delay_days={d_days}) | 通道: {ch_label}"
+    )
+    print("-" * 75)
+    print(
+        f"  [✓] 1. 內嵌點火驗證 : Tb 發動日 ({date_tbase_str}) F1 基礎條件與雙軌過濾通關"
+    )
+    print(f"  [✓] 2. 雙軌強度與時間分流 ➔ 【{ch_label}】")
+    print(
+        f"       └─ [右側 Confirmation 驗證] 通道 delay_days={d_days} 天期過關，買進價格"
+        f" = ${hit_metrics['buy_price']:.2f}"
+    )
+    print("-" * 75)
+    print("🎯 最終觸發結果: 🔥 [觸發 F1_1210 雙軌強度分流與時間視窗確認旗艦策略]")
+    print("=" * 75 + "\n")
+
+  # 5. 回傳結果與標準 make_info 字典封裝
+  if is_hit:
+    close_buy = hit_metrics["buy_price"]
+    close_tbase = hit_metrics["close"]
+    d_days = hit_metrics["delay_days"]
+    ch_label = hit_metrics["channel_name"]
+    stop_loss_price = round(close_buy * 0.90, 2)
+    confirm_ret_pct = (
+        ((close_buy - close_tbase) / close_tbase * 100.0)
+        if close_tbase > 0
+        else 0.0
+    )
+
+    info = make_info(
+        strategy_name=func_name,
+        position="10% (標準倉位)",
+        stop_loss=f"{stop_loss_price:.2f} 元 (-10.0% 移動硬停損)",
+        advice=(
+            f"通過 F1 1210 策略 ({ch_label}) 驗證，於"
+            f" {df_single.iloc[-(1+d_days)]['date']} (Tb) 點火、{today_row['date']}"
+            f" (T, delay_days={d_days}) 確認進場，建議掛緊 {stop_loss_price:.2f} 元"
+            " (-10.0%) 移動硬停損單卡位。"
+        ),
+        doc_ref="F1_筆張現形_1210雙軌強度分流與時間視窗確認旗艦版",
+        delay_days=d_days,
+        觸發價格=close_tbase,
+        買進價格=close_buy,
+        通關軌道=ch_label,
+        距52W高點=f"{hit_metrics['dist_to_52w_high_pct']:.2f}%",
+        季線乖離率=f"{hit_metrics['ma60_bias']:.2f}%",
+        **{f"Tbase+{d_days}觀察期報酬": f"{confirm_ret_pct:.2f}%"},
+    )
+  else:
+    info = {}
+
+  return is_hit, info
+    
 def st_qiantang_f1_spt_growth_1209(
     df_single: pd.DataFrame,
     profile: dict = None,
