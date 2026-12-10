@@ -495,7 +495,8 @@ def scan_qiantang_strategy_day(
               print(f"row_t0.get('Trading_Volume', 0) : {row_t0.get('Trading_Volume')}, 日期: {day_str}, 股票代號 : {sid}, t0_pos : {t0_pos}")
           
               vol_t0_lots = int(round(float(row_t0.get("Trading_Volume")) / 1000.0))
-              prefix = "Tbase" if delay_days_val > 0 else ""
+              #prefix = "Tbase" if delay_days_val > 0 else ""
+              prefix = ""
 
               # 1. 當存在 delay_days 時，補上 Tbase 基礎發動日資訊 (日期/收盤/成交量)
               if delay_days_val > 0:
