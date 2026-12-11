@@ -148,11 +148,12 @@ from utils import (
 
 TEST_QIANTANG_STRATEGY = [
     st_qiantang_f1_spt_growth_1210_2,
-    st_qiantang_f1_spt_growth_1210_1,
-    st_qiantang_f1_spt_growth_1210,
-    st_qiantang_f1_spt_growth_1209,
+    #st_qiantang_f1_spt_growth_1210_1,
+    #st_qiantang_f1_spt_growth_1210,
+    #st_qiantang_f1_spt_growth_1209,
     st_qiantang_f1_spt_growth_1208_2,
-    st_qiantang_f1_spt_growth_1208_1,
+    #st_qiantang_f1_spt_growth_1208_1,
+    
     #st_qiantang_f1_spt_growth_1208,
     #st_qiantang_f1_spt_growth,      # F1: 筆張現形
     #st_qiantang_f1_spt_growth_20261125, #雙軌策略, 修改為delay_days方式執行雙軌策略
