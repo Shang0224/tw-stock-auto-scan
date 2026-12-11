@@ -584,10 +584,12 @@ def fm_get_complete_stock_data(dl, stock_records: list, start_date: str, end_dat
     all_df = df_yf.copy()
     
     if not df_fm_daily.empty:
-        all_df = pd.merge(all_df, df_fm_daily, on=['stock_id', 'date'], how='left')
+        all_df = pd.merge(all_df, df_fm_daily, on=['stock_id', 'date'], how='right')
+        #all_df = pd.merge(all_df, df_fm_daily, on=['stock_id', 'date'], how='left')
         
     if not df_chips.empty:
-        all_df = pd.merge(all_df, df_chips, on=['stock_id', 'date'], how='left')
+        all_df = pd.merge(all_df, df_chips, on=['stock_id', 'date'], how='right')
+        #all_df = pd.merge(all_df, df_chips, on=['stock_id', 'date'], how='left')
 
     # 6. 🌟 交叉比對成交量：檢查 yf_volume 與 FinMind Trading_Volume 差異是否過大
     if 'yf_volume' in all_df.columns and 'Trading_Volume' in all_df.columns:
