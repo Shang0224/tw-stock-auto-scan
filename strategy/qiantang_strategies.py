@@ -3,6 +3,7 @@
 錢塘潮選股系統 - 7 大多方選股策略模組 (qiantang_strategies.py)
 說明：完全對齊 monitor/qiantang_monitor.py 之除錯訊息 (verbose) 輸出機制與回傳格式 (is_hit, info)。
 """
+import os
 import pandas as pd
 import numpy as np
 import traceback
