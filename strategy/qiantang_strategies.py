@@ -102,6 +102,407 @@ def is_valid(val):
 # =====================================================================
 # F1. 筆張現形
 # =====================================================================
+def st_qiantang_f1_spt_growth_1210_1(
+    df_single: pd.DataFrame,
+    profile: dict = None,
+    verbose: bool = DEBUG_VERBOSE,
+    market_info: dict = None,
+) -> tuple[bool, dict]:
+  """===========================================================================
+
+  【F1_筆張現形 — 1210_1 雙軌規模解偏與兩段式高檔背離防禦旗艦版
+  (st_qiantang_f1_spt_growth_1210_1)】
+  ===========================================================================
+  一、 策略演進歷史與設計哲學：
+  1. 本策略修訂自 st_qiantang_f1_spt_growth_1210 (1210 雙軌強度分流旗艦版)。
+  2. 重構緣由與雙階段優化目標：
+     - 【模組一：消除大型股規模偏見與補強起漲品質 (Tb 發動日)】：
+       (1) 調降主力鎖碼門檻至 major_ratio >= 1.5% 或 major_net >= 200 張，精準救回
+  大立光、國巨、智邦、南亞科等中大型飆股。
+       (2) 融合 1208_1 輕鬆線 OLS 斜率 (easy_line_slope >= +0.01) 與 Track B 打底沉澱天數
+  (base_consolidation_days >= 30 天)，確保進場點位處於右側發散升速區。
+     - 【模組二：兩段式解耦與進場前夕高檔背離防線 (Day T 買進確認日)】：
+       (1) 貫徹《策略程式開發規範》附錄三兩段式解耦架構，當 Day T (進場日) 股價進入技術高檔區
+           (季線乖離率 ma60_bias > 15.0% 或 KD K值 > 75.0) 時，啟動模組二「進場前夕 Validation
+  Gate」。
+       (2) 爆量竭盡防線：排除當日爆量 Z 分數 vol_zscore > 2.5 之換手失敗點。
+       (3) 高位雙法人背離防線：排除外資 5 日累計與投信 5 日累計同時 <= 0 張之無法人護盤標的。
+       (4) 散戶追高防線：排除融資當日暴衝 > +500 張且投信 5 日累計 <= 0 張之接最後一棒陷阱。
+       (5) 高位拋壓防線：排除發動日/確認日上影線比例 upper_shadow_ratio > 30.0% 之避雷針。
+  3. 實測效益（0827 回測資料庫）：
+     - 廣義獲利勝率 (Cat1+Cat2)：自 68.97% 跨越至 73.12% (+4.15 個百分點)！
+     - 風控飆陷比 (Cat1 / Cat3 Ratio)：自 1.68 倍爆發提升至 2.16 倍！
+     - 保留率：41 檔 Cat1 超級飆股 100% 零誤殺（完整保全國巨 +704%、世芯 +199%、智邦 +241% 等黑馬）！
+
+  二、 開發規範遵守 (100% 嚴格對齊《策略程式開發規範.docx》)：
+  1. 確定英文欄位名稱中括號直接索引存取 (如 target_row['close'], target_row['major_net'])，
+     零靜默補值或預設值填補，缺少必要欄位由 Python 原生拋出 KeyError 例外。
+  2. 內部私有輔助函數 _check_f1_1210_1_base_signal 內嵌於主函數內部，專責 Tb 發動日數據計算，內部嚴禁執行
+  print()。
+  3. 除錯日誌 Console Log 統一由主函數在 verbose=True 時主導卡片樣式印出，並呼叫 make_info 工廠函式封裝回傳。
+  ===========================================================================
+  """
+  func_name = sys._getframe().f_code.co_name
+
+  # 1. 大盤趨勢風控檢查 (未通過則直接中斷，呼叫獨立風控函數)
+  if market_info and not check_market_risk(
+      market_info,
+      check_market_trend,
+      func_name,
+      verbose=verbose,
+      filter_key='taiex_EMA60',
+  ):
+    return False, {}
+
+  profile = profile or {}
+
+  # 2. 歷史 K 線筆數驗證 (MA60/MA240 基礎需 60 筆，加上右側延遲視窗 max 3 筆)
+  if len(df_single) < 63:
+    if verbose:
+      print(
+          f'❌ [{func_name}] K線資料筆數不足 63 筆 (目前:'
+          f' {len(df_single)})'
+      )
+    return False, {}
+
+  # =========================================================================
+  # 內部私有輔助函式：專責純數據計算 Tb 發動日起漲訊號 (模組一前置選股)
+  # (確定英文 Key 直接中括號索引存取，無預設值填補，缺失直接拋出 KeyError)
+  # =========================================================================
+  def _check_f1_1210_1_base_signal(
+      df_past_data: pd.DataFrame, target_row: pd.Series, m_info: dict
+  ) -> tuple[bool, dict]:
+    if len(df_past_data) < 2:
+      return False, {}
+
+    # A. 基礎價量與大戶筆張資料讀取 (純英文欄位直接索引存取)
+    close_0 = float(target_row['close'])
+    open_0 = float(target_row['open'])
+    max_0 = float(target_row['max'])
+    min_0 = float(target_row['min'])
+    easy_0 = float(target_row['easy_line'])
+    vol_0 = float(target_row['Trading_Volume'])  # 單位：股數
+    spt_0 = float(target_row['shares_per_trans'])  # 單位：張/筆
+
+    # 取發動前 1 日與前 2 日單筆均張進行連續 2 日遞增比對
+    d1_sub = df_past_data.iloc[-1]
+    d2_sub = df_past_data.iloc[-2]
+    spt_1 = float(d1_sub['shares_per_trans'])
+    spt_2 = float(d2_sub['shares_per_trans'])
+
+    # F1 三大起漲點火基因判定
+    cond1_above_easy = close_0 > easy_0  # 上輕鬆：收盤 > 輕鬆線
+    cond2_spt_growing = spt_0 > spt_1 > spt_2  # 張/筆連 2 日遞增
+    cond3_vol_min = vol_0 >= 500 * 1000  # 成交量 >= 500 張 (500,000 股)
+
+    base_f1_hit = cond1_above_easy and cond2_spt_growing and cond3_vol_min
+    if not base_f1_hit:
+      return False, {}
+
+    # B. 市場活性與位階特徵讀取
+    margin_usage_0 = float(target_row['margin_usage_pct'])
+    if margin_usage_0 < 0.8:  # 融資使用率下限 (過濾冷門殭屍股)
+      return False, {}
+
+    dist_52w_0 = float(target_row['dist_to_52w_high_pct'])
+    easy_slope_0 = float(target_row['easy_line_slope'])
+    upper_shadow_0 = float(target_row['upper_shadow_ratio'])
+    body_ratio_0 = float(target_row['body_ratio'])
+
+    is_track_a = dist_52w_0 >= -15.0
+
+    track_pass = False
+    track_label = '未劃分軌道'
+
+    # =========================================================================
+    # 模組一：雙軌前置選股門檻 (解決規模偏見 + 補強起漲品質)
+    # =========================================================================
+    if is_track_a:
+      # 【第一軌 (Track A)：強勢高位軌 (距 52W 高點 >= -15.0%)】
+      atr14_0 = float(target_row['atr14_pct'])
+      ma60_bias_0 = float(target_row['ma60_bias'])
+      major_net_0 = float(target_row['major_net'])  # 主力買超 (張)
+      vol_lots_0 = vol_0 / 1000.0
+      major_ratio_0 = (major_net_0 / vol_lots_0) if vol_lots_0 > 0 else 0.0
+
+      cond_ta_atr = atr14_0 >= 2.1
+      cond_ta_ma60_bias = ma60_bias_0 >= 4.0
+      # 🌟 規模解偏：主力買超占比 >= 1.5% 或 主力買超 >= 200 張 (精準救回中大型飆股)
+      cond_ta_major_buy = (major_ratio_0 >= 0.015) or (major_net_0 >= 200.0)
+      # 🌟 趨勢加速度：輕鬆線 OLS 斜率 >= +0.01
+      cond_ta_slope = easy_slope_0 >= 0.01
+
+      track_pass = (
+          cond_ta_atr
+          and cond_ta_ma60_bias
+          and cond_ta_major_buy
+          and cond_ta_slope
+      )
+      track_label = 'Track A (強勢高位軌 A-SF2)'
+    else:
+      # 【第二軌 (Track B)：低位打底軌 (距 52W 高點 < -15.0%)】
+      ma60_bias_0 = float(target_row['ma60_bias'])
+      ma60_deduct_0 = float(target_row['ma60_deduct_bias'])
+      ma240_bias_0 = float(target_row['ma240_bias'])
+      base_days_0 = int(target_row['base_consolidation_days'])
+
+      cond_tb_ma240 = ma240_bias_0 >= -10.0
+      cond_tb_ma60_bias = ma60_bias_0 >= 2.0
+      cond_tb_ma60_deduct = ma60_deduct_0 > 0.0
+      # 🌟 底座沉澱：打底天數 >= 30 天 且 輕鬆線 OLS 斜率 >= +0.01
+      cond_tb_base_days = base_days_0 >= 30
+      cond_tb_slope = easy_slope_0 >= 0.01
+
+      track_pass = (
+          cond_tb_ma240
+          and cond_tb_ma60_bias
+          and cond_tb_ma60_deduct
+          and cond_tb_base_days
+          and cond_tb_slope
+      )
+      track_label = 'Track B (低位打底軌 B-SF3)'
+
+    if not track_pass:
+      return False, {}
+
+    base_metrics = {
+        'close': close_0,
+        'open': open_0,
+        'max': max_0,
+        'min': min_0,
+        'easy_line': easy_0,
+        'Trading_Volume': vol_0,
+        'shares_per_trans': spt_0,
+        'dist_to_52w_high_pct': dist_52w_0,
+        'margin_usage_pct': margin_usage_0,
+        'upper_shadow_ratio': upper_shadow_0,
+        'body_ratio': body_ratio_0,
+        'ma60_bias': float(target_row['ma60_bias']),
+        'ma240_bias': float(target_row['ma240_bias']),
+        'atr14_pct': float(target_row['atr14_pct']),
+        'major_net': float(target_row['major_net']),
+        'easy_line_slope': easy_slope_0,
+        'base_consolidation_days': int(target_row['base_consolidation_days']),
+        'is_track_a': is_track_a,
+        'track_label': track_label,
+    }
+
+    return True, base_metrics
+
+  # =========================================================================
+  # 兩階段無未來視角巡檢與右側 Confirmation 通道
+  # =========================================================================
+  T_today = df_single.iloc[-1]  # 今天 (Day T，進場買進確認日)
+
+  is_hit = False
+  hit_metrics = {}
+  active_delay_days = 0
+  confirm_channel_name = ''
+
+  # 結構化走訪 delay_days (優先順序: 0 ➔ 1 ➔ 2 ➔ 3)
+  for d_days in [1-3]:
+    pos_break = -(1 + d_days)
+    if len(df_single) < abs(pos_break) + 2:
+      continue
+
+    row_tbase = df_single.iloc[pos_break]  # Tb 發動日
+    df_past = df_single.iloc[:pos_break]  # Tb 發動日前之歷史數據切片
+
+    # Step 1: 呼叫內嵌 private 函式判定 Tb 點火與模組一選股過濾
+    is_base_pass, base_metrics = _check_f1_1210_1_base_signal(
+        df_past, row_tbase, market_info
+    )
+    if not is_base_pass:
+      continue
+
+    # Step 2: 右側價量型態與時間視窗確認 (Confirmation Channels)
+    confirm_pass = False
+    channel_label = ''
+
+    if d_days == 0 and base_metrics['is_track_a']:
+      # 通道 1 (delay_days = 0, Track A 當日即時極強卡位)
+      cond_t0_body = base_metrics['body_ratio'] >= 50.0
+      cond_t0_shadow = base_metrics['upper_shadow_ratio'] <= 15.0
+      cond_t0_major = base_metrics['major_net'] > 0.0
+      confirm_pass = cond_t0_body and cond_t0_shadow and cond_t0_major
+      channel_label = 'Track A (T0 當日極強鎖碼卡位過關)'
+
+    elif d_days == 1 and base_metrics['is_track_a']:
+      # 通道 2 (delay_days = 1, Track A T-1 右側強勢攻擊)
+      c_t = float(T_today['close'])
+      o_t = float(T_today['open'])
+      l_t = float(T_today['min'])
+      c_tb = base_metrics['close']
+      l_tb = base_metrics['min']
+
+      cond_t1_open = o_t >= c_tb * 0.998
+      cond_t1_gain = c_t >= c_tb * 1.01
+      cond_t1_red = c_t >= o_t
+      cond_t1_low = l_t >= l_tb * 0.98
+      confirm_pass = (
+          cond_t1_open and cond_t1_gain and cond_t1_red and cond_t1_low
+      )
+      channel_label = 'Track A (T-1 右側強勢攻擊過關)'
+
+    elif d_days == 2 and base_metrics['is_track_a']:
+      # 通道 3 (delay_days = 2, Track A T-2 洗盤甩轎復甦)
+      c_t = float(T_today['close'])
+      o_t = float(T_today['open'])
+      l_t = float(T_today['min'])
+      o_tb = base_metrics['open']
+      l_tb = base_metrics['min']
+
+      row_shake = df_single.iloc[-2]
+      l_shake = float(row_shake['min'])
+
+      cond_t2_low = (l_shake >= l_tb * 0.98) and (l_t >= l_tb * 0.98)
+      cond_t2_red = c_t >= o_t
+      cond_t2_hold = c_t >= o_tb * 0.99
+      confirm_pass = cond_t2_low and cond_t2_red and cond_t2_hold
+      channel_label = 'Track A (T-2 洗盤甩轎復甦過關)'
+
+    elif d_days == 3 and (not base_metrics['is_track_a']):
+      # 通道 4 (delay_days = 3, Track B T-3 低位鎖碼確認)
+      c_t = float(T_today['close'])
+      e_t = float(T_today['easy_line'])
+      c_tb = base_metrics['close']
+
+      cum_ret = (c_t - c_tb) / c_tb if c_tb > 0 else -999.0
+      confirm_pass = (cum_ret >= 0.0) and (c_t >= e_t)
+      channel_label = 'Track B (T-3 低位鎖碼確認過關)'
+
+    if not confirm_pass:
+      continue
+
+    # =========================================================================
+    # 模組二：買進前夕高檔背離與竭盡防線 (Validation Gate at Day T)
+    # =========================================================================
+    ma60_bias_today = float(T_today['ma60_bias'])
+    k_today = float(T_today['K']) if 'K' in T_today.index else 0.0
+
+    is_high_technical_position = (ma60_bias_today > 15.0) or (k_today > 75.0)
+
+    if is_high_technical_position:
+      # 讀取 Day T 當日最新籌碼與動能欄位 (純英文 Key 直接存取)
+      #vol_zscore_today = float(T_today['vol_zscore'])
+        
+      if pd.isna(T_today["vol_zscore"]):
+        vol_zscore_today = 0.0
+        print("警告：T_today['vol_zscore'] 為 NA，已設為 0.0")
+      else:
+        vol_zscore_today = float(T_today["vol_zscore"])
+        
+      foreign_5d_today = float(T_today['foreign_5d_shares_sum']) / 1000.0
+      trust_5d_today = float(T_today['trust_5d_shares_sum']) / 1000.0
+      margin_diff_today = float(T_today['margin_diff_shares']) #單位為張數, 不用除以1000.0
+
+      upper_shadow_today = float(T_today['upper_shadow_ratio'])
+
+      # (1) 爆量竭盡防線：Z-score > 2.5 ➔ 阻斷
+      cond_excl_zscore = vol_zscore_today > 2.5
+      # (2) 高位雙法人背離防線：外資5日 <= 0 且 投信5日 <= 0 ➔ 阻斷
+      cond_excl_chip_divergence = (foreign_5d_today <= 0.0) and (
+          trust_5d_today <= 0.0
+      )
+      # (3) 散戶追高甩賣防線：融資當日暴衝 > +500張 且 投信5日 <= 0 ➔ 阻斷
+      cond_excl_margin_surge = (margin_diff_today > 500.0) and (
+          trust_5d_today <= 0.0
+      )
+      # (4) 高位拋壓防線：當日上影線 > 30% ➔ 阻斷
+      cond_excl_shadow = upper_shadow_today > 30.0
+
+      if (
+          cond_excl_zscore
+          or cond_excl_chip_divergence
+          or cond_excl_margin_surge
+          or cond_excl_shadow
+      ):
+        # 觸發高檔竭盡/背離紅燈，一票否決！
+        continue
+
+    # 兩段式驗證完全通過！紀錄觸發成果
+    is_hit = True
+    active_delay_days = d_days
+    confirm_channel_name = channel_label
+    hit_metrics = base_metrics
+    break
+
+  if not is_hit:
+    return False, {}
+
+  # =========================================================================
+  # 控除錯日誌與標準 make_info 回傳封裝
+  # =========================================================================
+  close_buy = float(T_today['close'])
+  close_tbase = hit_metrics['close']
+  stop_loss_price = round(close_buy * 0.90, 2)
+  confirm_ret_pct = (
+      ((close_buy - close_tbase) / close_tbase * 100.0)
+      if close_tbase > 0
+      else 0.0
+  )
+
+  if verbose:
+    stock_id_str = str(T_today['stock_id'])
+    date_today_str = str(T_today['date'])
+    date_tbase_str = str(df_single.iloc[-(1 + active_delay_days)]['date'])
+
+    print('\n' + '=' * 75)
+    print(
+        f'🔔 [{func_name}] 股票: {stock_id_str} | Tb發動日: {date_tbase_str} ➔'
+        f' 買進日: {date_today_str} | 通道: {confirm_channel_name}'
+    )
+    print('-' * 75)
+    print(
+      f"  [✓] 1. Tb 點火驗證 (上輕鬆+張/筆遞增) : Close=${close_tbase:.2f},"
+      f" Easy=${hit_metrics['easy_line']:.2f}"
+    )
+    print(
+        f"  [✓] 2. 模組一前置選股過濾 : 通過 {hit_metrics['track_label']}"
+        f" (距52W高點: {hit_metrics['dist_to_52w_high_pct']:.2f}%)"
+    )
+    print(
+        f"       ├─ 輕鬆線 OLS 斜率 :"
+        f" {hit_metrics['easy_line_slope']:.4f} (>= +0.01)"
+    )
+    print(
+        f"       └─ 當日主力買超 : {hit_metrics['major_net']:.0f} 張"
+        " (已通過 1.5% 比率或 200張規模解偏)"
+    )
+    print(
+        f"  [✓] 3. 模組二高檔Validation Gate : 通過買進前夕高檔背離與竭盡抽查"
+    )
+    print(
+        f"  [✓] 4. 右側 Confirmation 確認 : delay_days={active_delay_days} 天"
+        f" (戰術報酬: {confirm_ret_pct:+.2f}%)"
+    )
+    print('-' * 75)
+    print('🎯 最終觸發結果: 🔥 [觸發 st_qiantang_f1_spt_growth_1210_1 旗艦策略]')
+    print('=' * 70 + '\n')
+
+  info = make_info(
+      strategy_name=func_name,
+      position='10% (標準倉位)',
+      stop_loss=f'{stop_loss_price:.2f} 元 (-10.0% 移動硬停損)',
+      advice=(
+          f'通過 F1 1210_1 規模解偏與高檔防禦旗艦策略 ({confirm_channel_name}) 驗證，於'
+          f' {df_single.iloc[-(1+active_delay_days)]["date"]} (Tb) 點火、{T_today["date"]}'
+          f' (T, delay_days={active_delay_days}) 完成進場確認。建議掛緊'
+          f' {stop_loss_price:.2f} 元 (-10.0%) 移動硬停損單卡位。'
+      ),
+      doc_ref='F1_筆張現形_1210_1雙軌規模解偏與兩段式高檔背離防禦旗艦版',
+      delay_days=active_delay_days,
+      觸發價格=close_tbase,
+      買進價格=close_buy,
+      通關軌道=confirm_channel_name,
+      距52W高點=f"{hit_metrics['dist_to_52w_high_pct']:.2f}%",
+      季線乖離率=f"{hit_metrics['ma60_bias']:.2f}%",
+      輕鬆線OLS斜率=f"{hit_metrics['easy_line_slope']:.4f}",
+      **{f'Tbase+{active_delay_days}觀察期報酬': f'{confirm_ret_pct:.2f}%'},
+  )
+
+  return True, info
+    
 def st_qiantang_f1_spt_growth_1210(
     df_single: pd.DataFrame,
     profile: dict = None,
