@@ -584,12 +584,21 @@ def fm_get_complete_stock_data(dl, stock_records: list, start_date: str, end_dat
     all_df = df_yf.copy()
     
     if not df_fm_daily.empty:
-        all_df = pd.merge(all_df, df_fm_daily, on=['stock_id', 'date'], how='right')
-        #all_df = pd.merge(all_df, df_fm_daily, on=['stock_id', 'date'], how='left')
+        #all_df = pd.merge(all_df, df_fm_daily, on=['stock_id', 'date'], how='right')
+        all_df = pd.merge(all_df, df_fm_daily, on=['stock_id', 'date'], how='left')
         
     if not df_chips.empty:
-        all_df = pd.merge(all_df, df_chips, on=['stock_id', 'date'], how='right')
-        #all_df = pd.merge(all_df, df_chips, on=['stock_id', 'date'], how='left')
+        #all_df = pd.merge(all_df, df_chips, on=['stock_id', 'date'], how='right')
+        all_df = pd.merge(all_df, df_chips, on=['stock_id', 'date'], how='left')
+
+    # 2. 找出 Trading_Volume 為 NaN 的列 (颱風假或個股停牌/缺檔)
+    nan_rows = all_df[all_df['Trading_Volume'].isna()]
+    if not nan_rows.empty:
+        # 印出警示 log，確保開發者知道哪些日期被剔除了 (避免 API 漏抓被默默吃掉)
+        print(f"⚠️ 自動剔除 {len(nan_rows)} 筆無成交量/休市日資料 (例如: {nan_rows['date'].tolist()[:3]})")
+
+    # 3. 執行剔除，保持資料純淨
+    all_df = all_df.dropna(subset=['close', 'Trading_Volume']).reset_index(drop=True)
 
     # 6. 🌟 交叉比對成交量：檢查 yf_volume 與 FinMind Trading_Volume 差異是否過大
     if 'yf_volume' in all_df.columns and 'Trading_Volume' in all_df.columns:
