@@ -464,6 +464,36 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   # -----------------------------------------------------------------------------
   vol_mean20 = df['Trading_Volume'].rolling(20).mean()
   vol_std20 = df['Trading_Volume'].rolling(20).std()
+
+  # 【新增】檢查並輸出 vol_std20 為 NA/NaN 的資料列
+  na_mask = vol_std20.isna()
+  if na_mask.any():
+      # 1. 取得確定的識別欄位 (stock_id, date)
+      sids = df_single.loc[na_mask, 'stock_id']
+      dates = df_single.loc[na_mask, 'date']
+
+      # 2. 彈性取得股票名稱 (若 DataFrame 無 name 欄位，自動呼叫系統字典查詢)
+      if 'name' in df_single.columns:
+          names = df_single.loc[na_mask, 'name']
+      elif 'stock_name' in df_single.columns:
+          names = df_single.loc[na_mask, 'stock_name']
+      else:
+          # 防護機制：呼叫全域名稱字典對照
+          from utils.data_fetcher import get_stock_name_dict
+          stock_name_dict, _ = get_stock_name_dict()
+          names = sids.map(lambda sid: stock_name_dict.get(str(sid), "未知股票"))
+
+      # 組合不重複的 NA 紀錄表
+      na_records = pd.DataFrame({
+          'stock_id': sids,
+          'name': names,
+          'date': dates
+      }).drop_duplicates()
+
+      print(f"⚠️ [_preprocess_technical_indicators] 偵測到 {len(na_records)} 筆資料的 vol_std20 為 NA：")
+      for _, row in na_records.iterrows():
+          print(f"  - 股票代號: {row['stock_id']} | 名稱: {row['name']} | 日期: {row['date']}")
+   
   df['vol_zscore'] = (
       df['Trading_Volume'] - vol_mean20
   ) / vol_std20.replace(0, np.nan)
