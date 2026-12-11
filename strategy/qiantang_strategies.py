@@ -23,15 +23,22 @@ def make_info(
     錢塘潮選股策略標準回傳 info 工廠函式
     7 大標準欄位預設值統一為 'N/A'，並支援 **extra_fields 動態擴充策略特有欄位。
     """
+    is_sched = (os.getenv("GITHUB_EVENT_NAME") == "schedule")
+
     info = {
         "選股策略": strategy_name,
-        "建議部位": position,
-        "停損價格": str(stop_loss),
-        "最佳績效": str(win_rate),
-        "最大回檔": str(drawdown),
-        "操作建議": advice,
-        "策略文件": doc_ref,
     }
+    
+    if not is_shed :        
+        info = {
+            "選股策略": strategy_name,
+            "建議部位": position,
+            "停損價格": str(stop_loss),
+            "最佳績效": str(win_rate),
+            "最大回檔": str(drawdown),
+            "操作建議": advice,
+            "策略文件": doc_ref,
+        }
 
     # 自動合流該策略額外傳入的特有欄位 (例如：'訊號評等', '所屬軌道' 等)
     if extra_fields:
@@ -504,13 +511,13 @@ def st_qiantang_f1_spt_growth_1210_2(
       ),
       doc_ref='F1_筆張現形_1210_2雙軌門檻解耦與高檔背離全防範旗艦修復版',
       delay_days=active_delay_days,
-      觸發價格=close_tbase,
-      買進價格=close_buy,
+      #觸發價格=close_tbase,
+      #買進價格=close_buy,
       通關軌道=confirm_channel_name,
-      距52W高點=f"{hit_metrics['dist_to_52w_high_pct']:.2f}%",
-      季線乖離率=f"{hit_metrics['ma60_bias']:.2f}%",
-      輕鬆線OLS斜率=f"{hit_metrics['easy_line_slope']:.4f}",
-      **{f'Tbase+{active_delay_days}觀察期報酬': f'{confirm_ret_pct:.2f}%'},
+      #距52W高點=f"{hit_metrics['dist_to_52w_high_pct']:.2f}%",
+      #季線乖離率=f"{hit_metrics['ma60_bias']:.2f}%",
+      #輕鬆線OLS斜率=f"{hit_metrics['easy_line_slope']:.4f}",
+      #**{f'Tbase+{active_delay_days}觀察期報酬': f'{confirm_ret_pct:.2f}%'},
   )
 
   return True, info
@@ -905,12 +912,12 @@ def st_qiantang_f1_spt_growth_1210_1(
       ),
       doc_ref='F1_筆張現形_1210_1雙軌規模解偏與兩段式高檔背離防禦旗艦版',
       delay_days=active_delay_days,
-      觸發價格=close_tbase,
-      買進價格=close_buy,
+      #觸發價格=close_tbase,
+      #買進價格=close_buy,
       通關軌道=confirm_channel_name,
-      距52W高點=f"{hit_metrics['dist_to_52w_high_pct']:.2f}%",
-      季線乖離率=f"{hit_metrics['ma60_bias']:.2f}%",
-      輕鬆線OLS斜率=f"{hit_metrics['easy_line_slope']:.4f}",
+      #距52W高點=f"{hit_metrics['dist_to_52w_high_pct']:.2f}%",
+      #季線乖離率=f"{hit_metrics['ma60_bias']:.2f}%",
+      #輕鬆線OLS斜率=f"{hit_metrics['easy_line_slope']:.4f}",
       **{f'Tbase+{active_delay_days}觀察期報酬': f'{confirm_ret_pct:.2f}%'},
   )
 
@@ -1228,20 +1235,20 @@ def st_qiantang_f1_spt_growth_1210(
     info = make_info(
         strategy_name=func_name,
         position="10% (標準倉位)",
-        stop_loss=f"{stop_loss_price:.2f} 元 (-10.0% 移動硬停損)",
-        advice=(
-            f"通過 F1 1210 策略 ({ch_label}) 驗證，於"
-            f" {df_single.iloc[-(1+d_days)]['date']} (Tb) 點火、{today_row['date']}"
-            f" (T, delay_days={d_days}) 確認進場，建議掛緊 {stop_loss_price:.2f} 元"
-            " (-10.0%) 移動硬停損單卡位。"
-        ),
-        doc_ref="F1_筆張現形_1210雙軌強度分流與時間視窗確認旗艦版",
+        #stop_loss=f"{stop_loss_price:.2f} 元 (-10.0% 移動硬停損)",
+        #advice=(
+        #    f"通過 F1 1210 策略 ({ch_label}) 驗證，於"
+        #    f" {df_single.iloc[-(1+d_days)]['date']} (Tb) 點火、{today_row['date']}"
+        #    f" (T, delay_days={d_days}) 確認進場，建議掛緊 {stop_loss_price:.2f} 元"
+        #    " (-10.0%) 移動硬停損單卡位。"
+        #),
+        #doc_ref="F1_筆張現形_1210雙軌強度分流與時間視窗確認旗艦版",
         delay_days=d_days,
-        觸發價格=close_tbase,
-        買進價格=close_buy,
+        #觸發價格=close_tbase,
+        #買進價格=close_buy,
         通關軌道=ch_label,
-        距52W高點=f"{hit_metrics['dist_to_52w_high_pct']:.2f}%",
-        季線乖離率=f"{hit_metrics['ma60_bias']:.2f}%",
+        #距52W高點=f"{hit_metrics['dist_to_52w_high_pct']:.2f}%",
+        #季線乖離率=f"{hit_metrics['ma60_bias']:.2f}%",
         **{f"Tbase+{d_days}觀察期報酬": f"{confirm_ret_pct:.2f}%"},
     )
   else:
@@ -1610,12 +1617,12 @@ def st_qiantang_f1_spt_growth_1209(
         ),
         doc_ref="F1_筆張現形_1209雙軌強度分流與時間視窗確認旗艦版",
         delay_days=d_days,
-        觸發價格=close_tbase,
-        買進價格=close_buy,
+        #觸發價格=close_tbase,
+        #買進價格=close_buy,
         通關軌道=ch_label,
-        距52W高點=f"{hit_metrics['dist_to_52w_high_pct']:.2f}%",
-        季線乖離率=f"{hit_metrics['ma60_bias']:.2f}%",
-        **{f"Tbase+{d_days}觀察期報酬": f"{confirm_ret_pct:.2f}%"},
+        #距52W高點=f"{hit_metrics['dist_to_52w_high_pct']:.2f}%",
+        #季線乖離率=f"{hit_metrics['ma60_bias']:.2f}%",
+        #**{f"Tbase+{d_days}觀察期報酬": f"{confirm_ret_pct:.2f}%"},
     )
   else:
     info = {}
@@ -2317,16 +2324,16 @@ def st_qiantang_f2_volume_breakout_1209(
                 f"請掛緊 {stop_loss_price:.2f} 元 (-10.0%) 移動硬停損單卡位。"
             ),
             doc_ref="F2_出量上輕_1209_雙軌非對稱雙速右側確認旗艦版",
-            觸發價格=close_price,
-            觸發模式=hit_metrics['mode_str'],
+            #觸發價格=close_price,
+            #觸發模式=hit_metrics['mode_str'],
             通關軌道=hit_metrics['track_label'],
             觸發通道=ch_name,
             delay_days=active_delay_days,
-            距52W高點=f"{hit_metrics['dist_52w']:.2f}%",
+            #距52W高點=f"{hit_metrics['dist_52w']:.2f}%",
             超額季線乖離率=f"{hit_metrics['rel_bias']:+.2f}%",
-            打底沉澱天數=f"{hit_metrics['base_days_b']}天",
-            主力5日累計買超=f"{hit_metrics['main_5d_lots']:,.0f}張",
-            投信5日累計買超=f"{hit_metrics['trust_5d_lots']:,.0f}張",
+            #打底沉澱天數=f"{hit_metrics['base_days_b']}天",
+            #主力5日累計買超=f"{hit_metrics['main_5d_lots']:,.0f}張",
+            #投信5日累計買超=f"{hit_metrics['trust_5d_lots']:,.0f}張",
         )
     else:
         info = {}
@@ -2679,14 +2686,14 @@ def st_qiantang_f2_volume_breakout_1208_1(
                 f'{stop_loss_price:.2f} 元 (-10.0%) 移動硬停損單卡位。'
             ),
             doc_ref='F2_出量上輕_1208_1_雙軌精純極簡旗艦版',
-            觸發價格=close_price,
+            #觸發價格=close_price,
             觸發模式=hit_metrics['mode_str'],
             通關軌道=hit_metrics['track_label'],
-            距52W高點=f"{hit_metrics['dist_52w']:.2f}%",
+            #距52W高點=f"{hit_metrics['dist_52w']:.2f}%",
             超額季線乖離率=f"{hit_metrics['rel_bias']:+.2f}%",
-            打底沉澱天數=f"{hit_metrics['base_days_b']}天",
-            主力5日累計買超=f"{hit_metrics['main_5d_lots']:,.0f}張",
-            投信5日累計買超=f"{hit_metrics['trust_5d_lots']:,.0f}張",
+            #打底沉澱天數=f"{hit_metrics['base_days_b']}天",
+            #主力5日累計買超=f"{hit_metrics['main_5d_lots']:,.0f}張",
+            #投信5日累計買超=f"{hit_metrics['trust_5d_lots']:,.0f}張",
         )
     else:
         info = {}
@@ -2946,11 +2953,11 @@ def st_qiantang_f2_volume_breakout_1208(
             觸發價格=close_price,
             觸發模式=hit_metrics['mode_str'],
             通關軌道=hit_metrics['track_label'],
-            距52W高點=f"{hit_metrics['dist_52w']:.2f}%",
+            #距52W高點=f"{hit_metrics['dist_52w']:.2f}%",
             超額季線乖離率=f"{hit_metrics['rel_bias']:+.2f}%",
-            打底沉澱天數=f"{hit_metrics['base_days_b']}天",
-            主力5日累計買超=f"{hit_metrics['main_5d_lots']:,.0f}張",
-            投信5日累計買超=f"{hit_metrics['trust_5d_lots']:,.0f}張",
+            #打底沉澱天數=f"{hit_metrics['base_days_b']}天",
+            #主力5日累計買超=f"{hit_metrics['main_5d_lots']:,.0f}張",
+            #投信5日累計買超=f"{hit_metrics['trust_5d_lots']:,.0f}張",
         )
     else:
         info = {}
@@ -3101,8 +3108,8 @@ def st_qiantang_f1_spt_growth_1208_1(
             #當日成交量=f"{vol_0 / 1000.0:,.0f}", #f"{vol_0 / 1000.0:,.0f}張",
             單筆均張=f"{spt_0:.2f}",
             通關軌道=active_track,
-            距52W高點=f"{dist_52w_high_0:.2f}", #f"{dist_52w_high_0:.2f}%",
-            季線乖離率=f"{ma60_bias_0:.2f}", #f"{ma60_bias_0:.2f}%",
+            #距52W高點=f"{dist_52w_high_0:.2f}", #f"{dist_52w_high_0:.2f}%",
+            #季線乖離率=f"{ma60_bias_0:.2f}", #f"{ma60_bias_0:.2f}%",
         )
         if is_hit
         else {}
@@ -3212,10 +3219,10 @@ def st_qiantang_f1_spt_growth_1208(
             stop_loss=f"{stop_loss_price:.2f} 元 (-10.0% 硬停損)",
             advice="通過 F1 筆張現形原始點火條件篩選，單筆均張連續遞增且突破輕鬆線，建議掛緊 -10.0% 移動硬停損單卡位。",
             doc_ref="F1_筆張現形_1208原始點火純淨版",
-            觸發價格=close_0,
-            當日成交量=f"{vol_0 / 1000.0:,.0f}張",
-            單筆均張=f"{spt_0:.2f}",
-            輕鬆線價格=f"{easy_0:.2f}",
+            #觸發價格=close_0,
+            #當日成交量=f"{vol_0 / 1000.0:,.0f}張",
+            #單筆均張=f"{spt_0:.2f}",
+            #輕鬆線價格=f"{easy_0:.2f}",
         )
         if is_hit
         else {}
