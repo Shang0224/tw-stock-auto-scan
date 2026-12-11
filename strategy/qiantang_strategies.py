@@ -300,7 +300,7 @@ def st_qiantang_f1_spt_growth_1210_1(
   confirm_channel_name = ''
 
   # 結構化走訪 delay_days (優先順序: 0 ➔ 1 ➔ 2 ➔ 3)
-  for d_days in [1-3]:
+  for d_days in [0, 1, 2, 3]:
     pos_break = -(1 + d_days)
     if len(df_single) < abs(pos_break) + 2:
       continue
