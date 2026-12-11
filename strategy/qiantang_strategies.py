@@ -1733,13 +1733,13 @@ def st_qiantang_f1_spt_growth_1208_2(
 
             sub_info = {
                 "觸發價格": close_0,
-                "當日成交量": f"{vol_0 / 1000.0:,.0f}張",
+                #"當日成交量": f"{vol_0 / 1000.0:,.0f}張",
                 "單筆均張": f"{spt_0:.2f}",
                 "通關軌道": track_name,
-                "距52W高點": f"{dist_52w_high_0:.2f}%",
-                "14日ATR波動率": f"{atr14_pct_0:.2f}%",
-                "季線乖離率": f"{ma60_bias_0:.2f}%",
-                "主力買超": f"{major_net_0:.0f}張",
+                #"距52W高點": f"{dist_52w_high_0:.2f}%",
+                #"14日ATR波動率": f"{atr14_pct_0:.2f}%",
+                #"季線乖離率": f"{ma60_bias_0:.2f}%",
+                #"主力買超": f"{major_net_0:.0f}張",
             }
             return hit, track_name, sub_info
         else:
@@ -1757,12 +1757,12 @@ def st_qiantang_f1_spt_growth_1208_2(
 
             sub_info = {
                 "觸發價格": close_0,
-                "當日成交量": f"{vol_0 / 1000.0:,.0f}張",
-                "單筆均張": f"{spt_0:.2f}",
+                #"當日成交量": f"{vol_0 / 1000.0:,.0f}張",
+                #"單筆均張": f"{spt_0:.2f}",
                 "通關軌道": track_name,
-                "距52W高點": f"{dist_52w_high_0:.2f}%",
-                "季線乖離率": f"{ma60_bias_0:.2f}%",
-                "年線乖離率": f"{ma240_bias_0:.2f}%",
+                #"距52W高點": f"{dist_52w_high_0:.2f}%",
+                #"季線乖離率": f"{ma60_bias_0:.2f}%",
+                #"年線乖離率": f"{ma240_bias_0:.2f}%",
             }
             return hit, track_name, sub_info
 
