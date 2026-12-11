@@ -466,6 +466,7 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   vol_std20 = df['Trading_Volume'].rolling(20).std()
 
   # 【新增】找出 vol_std20 為 NA 的位置並直接印出對應的 20 日 Trading_Volume
+  """
   na_mask = vol_std20.isna()
   if na_mask.any():
       # 取得 NA 資料列的位置索引 (0-based integer index)
@@ -486,6 +487,7 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
             
           print(f"\n📌 異常發生日: {target_date} (視窗內共 {len(window_df)} 天資料)：")
           print(window_df.to_string(index=False))
+  """
 
    
   df['vol_zscore'] = (
