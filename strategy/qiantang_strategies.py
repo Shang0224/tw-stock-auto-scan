@@ -30,7 +30,7 @@ def make_info(
         "選股策略": strategy_name,
     }
     
-    if not is_shed :        
+    if not is_sched :        
         info = {
             "選股策略": strategy_name,
             "建議部位": position,
