@@ -110,7 +110,7 @@ def is_valid(val):
 # =====================================================================
 # F1. 筆張現形
 # =====================================================================
-def st_qiantang_f1_spt_growth_1208_3(
+def st_qiantang_f1_spt_growth_1210_3(
     df_single: pd.DataFrame,
     profile: dict = None,
     verbose: bool = DEBUG_VERBOSE,
