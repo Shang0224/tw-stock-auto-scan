@@ -390,6 +390,8 @@ def st_qiantang_f1_spt_growth_1210_3(
       confirm_pass = (
           cond_t1_open and cond_t1_gain and cond_t1_red and cond_t1_low
       )
+
+      confirm_pass = True
         
       channel_label = 'Track A (T-1 右側強勢攻擊過關)'
 
