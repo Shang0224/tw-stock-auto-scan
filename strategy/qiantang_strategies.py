@@ -376,6 +376,33 @@ def st_qiantang_f1_spt_growth_1210_3(
       channel_label = 'Track A (T0 當日極強鎖碼卡位過關)'
 
     elif d_days == 1 and base_metrics['is_track_a']:
+      # ===================================================================
+      # 通道 2 (delay_days = 1, Track A T-1 右側強勢攻擊 ＋ 黃金籌碼與波動防線)
+      # ===================================================================
+      c_t = float(T_today['close'])
+      l_t = float(T_today['min'])    
+      e_t = float(T_today['easy_line'])
+      l_tb = base_metrics['min']
+
+      # 1. 寬鬆價量底線 (允許健康回檔洗盤，不破發動日低點 2% 且守住輕鬆線)
+      cond_t1_low_hold = (l_t >= l_tb * 0.98) and (c_t >= e_t)
+
+      # 2. 籌碼雙軌解耦支持 (外資買超 >= 0 或 本土主力買超 >= 100 張)
+      foreign_net = float(T_today['外資買超(張)'])
+      major_net = float(T_today['主力買超(張)'])
+      cond_t1_chip_support = (foreign_net >= 0.0) or (major_net >= 100.0)
+
+      # 3. 波動過熱風控防線 (ATR 波動率 <= 4.0% 且 季線乖離 <= 20.0%)
+      atr14_pct = float(T_today['14日ATR波動率(%)'])
+      ma60_bias = float(T_today['季線乖離率(%)'])    
+      cond_t1_risk_control = (atr14_pct <= 4.0) and (ma60_bias <= 20.0)
+
+      confirm_pass = (
+          cond_t1_low_hold and cond_t1_chip_support and cond_t1_risk_control
+      )
+      channel_label = "Track A (T-1 右側強勢攻擊 ＋ 籌碼雙軌與波動防線過關)"
+
+      """
       # 通道 2 (delay_days = 1, Track A T-1 右側強勢攻擊)
       c_t = float(T_today['close'])
       o_t = float(T_today['open'])
@@ -390,10 +417,9 @@ def st_qiantang_f1_spt_growth_1210_3(
       confirm_pass = (
           cond_t1_open and cond_t1_gain and cond_t1_red and cond_t1_low
       )
-
-      confirm_pass = True
         
       channel_label = 'Track A (T-1 右側強勢攻擊過關)'
+      """
 
     elif d_days == 2 and base_metrics['is_track_a']:
       # 通道 3 (delay_days = 2, Track A T-2 洗盤甩轎復甦)
