@@ -258,8 +258,6 @@ def st_qiantang_f1_spt_growth_1210_3(
 
     is_track_a = dist_52w_0 >= -15.0
 
-    is_track_b = dist_52w_0 <= -12.0
-
     track_pass = False
     track_label = '未劃分軌道'
 
@@ -285,8 +283,7 @@ def st_qiantang_f1_spt_growth_1210_3(
       )
       track_label = 'Track A (強勢高位軌 A-SF2)'
         
-    #else:
-    if is_track_b :
+    else:
       # 【第二軌 (Track B)：低位打底軌 (距 52W 高點 < -15.0%)】
       ma60_deduct_0 = float(target_row['ma60_deduct_bias'])
       ma240_bias_0 = float(target_row['ma240_bias'])
