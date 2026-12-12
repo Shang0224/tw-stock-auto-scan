@@ -258,6 +258,8 @@ def st_qiantang_f1_spt_growth_1210_3(
 
     is_track_a = dist_52w_0 >= -15.0
 
+    is_track_b = dist_52w_0 <= -12.0
+
     track_pass = False
     track_label = '未劃分軌道'
 
@@ -282,7 +284,9 @@ def st_qiantang_f1_spt_growth_1210_3(
           and cond_ta_slope
       )
       track_label = 'Track A (強勢高位軌 A-SF2)'
-    else:
+        
+    #else:
+    if is_track_b :
       # 【第二軌 (Track B)：低位打底軌 (距 52W 高點 < -15.0%)】
       ma60_deduct_0 = float(target_row['ma60_deduct_bias'])
       ma240_bias_0 = float(target_row['ma240_bias'])
@@ -389,6 +393,7 @@ def st_qiantang_f1_spt_growth_1210_3(
       confirm_pass = (
           cond_t1_open and cond_t1_gain and cond_t1_red and cond_t1_low
       )
+        
       channel_label = 'Track A (T-1 右側強勢攻擊過關)'
 
     elif d_days == 2 and base_metrics['is_track_a']:
