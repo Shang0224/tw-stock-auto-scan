@@ -305,7 +305,7 @@ def st_qiantang_f1_spt_growth_1208_3(
   active_delay_days = 0
   confirm_channel_name = ""
 
-  for d_days in:
+  for d_days in [0, 1, 2, 3]:
     pos_break = -(1 + d_days)
     if len(df_single) < abs(pos_break) + 1:
       continue
