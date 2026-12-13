@@ -120,38 +120,52 @@ def st_qiantang_f1_spt_growth_1210_3(
 
   【F1_筆張現形 — 1210_3 A+B+濾網二高勝率旗艦優化版
   (st_qiantang_f1_spt_growth_1210_3)】
-  ===========================================================================
-  一、 策略演進歷史與重構藍圖：
-  1. 本策略修訂自 st_qiantang_f1_spt_growth_1210_2 (1210_2 雙軌門檻解耦旗艦修復版)。
-  2. 核心重構重點：
-     - 繼承 1210_2 雙軌門檻解耦與無未來視角右側 Confirmation 四通道架構。
-     - 導入三大訊號源頭精準防範濾網 (條件 A + 條件 B + 濾網二)：
-       (1) 條件 A【散戶過熱與假鎖碼防線】：融資當日增減 <= +400 張 (margin_diff_shares <= 400.0)。
-           物理意圖：杜絕散戶融資爆量追高接盤與當沖假點火。
-       (2) 條件 B【大盤月線過熱防線】：大盤月線乖離率 <= 2.0% (taiex_ma20_bias_pct <= 2.0)。
-           物理意圖：避免在大盤短線急拉過熱、即將大幅拉回之脆弱環境點火。
-       (3) 濾網二【年線高扣抵解套大牆防線】：排除 (年線扣抵位置 > 40.0% 且 季線乖離率 > 15.0% 且 主力買超 < 500 張)。
-           物理意圖：排除撞年線下彎高扣抵解套大牆且主力無重兵強攻 (主力 < 500張) 的暴跌陷阱；
-           若主力當日大額重倉 (>= 500張)，則啟動飆股豁免門，保留主升段大黑馬。
-  3. 實測全量回測績效 (TW50 2015-2018 年波段首發 N=53 筆)：
-     - 廣義獲利勝率 (Cat1+Cat2)：自 1210_2 的 63.21% 暴衝拉升至 75.47% (+12.26 個百分點)！
-     - 風控飆陷比 (Cat1 / Cat3 Ratio)：自 1.09 倍暴衝增至 3.13 倍 (25檔飆股 / 僅8檔陷阱)！
-     - 陷阱剔除率：在發動當日即成功攔截大砍 75.8% 的 Cat3 陷阱 (自 33 檔降至 8 檔)！
-     - 飆股保留率：高達 69.4% 的黑馬飆股完美保全，絕不盲目一刀切。
+  ===========================================================================\n
+  一、 策略演進歷史與最新五層架構重構藍圖：
+  1. 本策略修訂自 st_qiantang_f1_spt_growth_1210_2 (1210_2
+  雙軌門檻解耦旗艦修復版)。
+  2. 最新五層檢驗架構與時態解耦設計：
+     - 【層級 1：買進日大盤總風控 (最外層 Tentry 買進當日審查)】：
+       * 大盤趨勢防線：大盤收盤價 > 大盤 EMA60 季線 且 大盤 EMA60 斜率 > 0 (check_market_trend)。
+       * 條件 B (買進日大盤月過熱防線)：買進日大盤月線乖離率 (taiex_ma20_bias_pct) <= 2.0%。
+         (徹底解決 delay_days > 0 時拿買進日大盤審查發動日點火的時態錯位問題)
+     - 【層級 2：點火日 F1 核心起漲基因 (內層 Tbase 發動日審查)】：
+       * 上輕鬆線：Tbase 收盤價 > Tbase 輕鬆線價格 (close > easy_line)。
+       * 單筆均張連增：Tbase 單筆均張連續 2 日遞增 (spt_0 > spt_1 > spt_2)。
+       * 成交量門檻：Tbase 當日成交量 >= 500 張 (500,000 股)。
+       (已精簡剔除與層級 3 雙軌條件 100% 重覆之冗餘「收盤價 >= MA60」)
+     - 【層級 3：點火日三大前置風控與雙軌位階分流 (內層 Tbase 發動日審查)】：
+       * 條件 A (散戶過熱與假鎖碼防線)：Tbase 融資當日增減 <= +400 張 (margin_diff_shares <= 400.0)。
+       * 濾網二 (年線高扣抵解套大牆防線帶主力豁免)：一票否決 (Tbase 年線扣抵 > 40.0% 且 季線乖離 > 15.0% 且 主力買超 < 500 張)。
+         (若主力當日大額重倉 >= 500 張，則啟動飆股豁免門放行)
+       * 活性護城河：Tbase 融資使用率 >= 0.8% (過濾無熱度之殭屍股)。
+       * 雙軌位階分流 (以距 52 週高點 >= -15.0% 切分 Track A 與 Track B)。
+     - 【層級 4：右側 Confirmation 五大時間通道 (買進日 Tentry 結構化巡檢 delay_days = 0~3)】：
+       * 通道一 (d=0, Track A)：T0 當日極強鎖碼卡位 (實體 K >= 50% 且 上影線 <= 15%)。
+       * 通道二 (d=1, Track A)：T-1 右側強勢攻擊 (平開/跳空 且 實質續漲 >= +1.0% 且 收紅 K 且 低點不破底)。
+       * 通道三 (d=2, Track A)：T-2 洗盤甩轎復甦 (洗盤 2 天低點不破底 98% 且 收紅守開盤價 99%)。
+       * 通道四/五 (d=3, Track A/B)：T-3 鎖碼確認 (累積報酬率 >= 0.0% 且 守住當日輕鬆線)。
+     - 【層級 5：買進前夕 Validation Gate (買進日 Tentry 高檔抽查)】：
+       * 當買進當日個股處於技術高檔區 (季線乖離率 > 15.0% 或 K值 > 75.0) 時，實施一票否決：
+         爆量 Z > 2.5、雙法人 5日累計 <= 0張、融資當日暴衝 > +500張、上影線 > 30.0%。
 
   二、 開發規範遵守 (100% 嚴格對齊《策略程式開發規範.docx》)：
-  1. 確定英文欄位名稱中括號直接索引存取 (如 target_row['close'], target_row['margin_diff_shares'])，
+  1. 確定英文欄位名稱中括號直接索引存取 (如 target_row['close'],
+  target_row['margin_diff_shares'])，
      零靜默補值或預設值填補，缺少必要欄位由 Python 原生拋出 KeyError 例外。
-  2. 內部私有輔助函數 _check_f1_1210_3_base_signal 內嵌於主函數內部，專責 Tb 發動日數據運算，內部嚴禁執行 print()。
-  3. 兩段式解耦架構：第一階段 (Tbase 點火日選股與前置防線) ➔ 第二階段 (Day T 買進前夕 Validation Gate 與右側 Confirmation)。
-  4. 除錯日誌 Console Log 統一由主函數在 verbose=True 時主導卡片樣式印出，並呼叫 make_info 工廠函式封裝回傳。
+  2. 內部私有輔助函數 _check_f1_1210_3_base_signal 內嵌於主函數內部，專責 Tb
+  發動日數據運算，內部嚴禁執行 print()。
+  3. 除錯日誌 Console Log 統一由主函數在 verbose=True 時主導卡片樣式印出，並呼叫
+  make_info 工廠函式封裝回傳。
   ===========================================================================
   """
   func_name = sys._getframe().f_code.co_name
 
-  # -------------------------------------------------------------------------
-  # 【階段 0】大盤趨勢風控檢查 (未通過則直接中斷，呼叫獨立風控檢查函數)
-  # -------------------------------------------------------------------------
+  # =========================================================================
+  # 【層級 1：買進日大盤總風控 (最外層 Tentry 買進當日審查)】
+  # 說明：審查下單當天的真實市場環境，徹底消除 delay_days > 0 的時態錯位
+  # =========================================================================
+  # 1. 大盤趨勢防線 (check_market_trend: 大盤收盤價 > EMA60 且 EMA60 斜率 > 0)
   if market_info and not check_market_risk(
       market_info,
       check_market_trend,
@@ -161,19 +175,20 @@ def st_qiantang_f1_spt_growth_1210_3(
   ):
     return False, {}
 
-  # ---------------------------------------------------------------------
-  # 1. 條件 B 檢驗【大盤月線過熱防線】：要求大盤月線乖離率 <= 2.0%
-  # 說明：避免在大盤短線急拉過熱 (taiex_ma20_bias_pct > 2.0%)、大盤即將大幅拉回之脆弱環境發動點火。
-  # ---------------------------------------------------------------------
-  taiex_ma20_bias_0 = float(market_info['taiex_ma20_bias_pct'])
-  if taiex_ma20_bias_0 > 2.0:
-    return False, {}
+  # 2. 條件 B【買進日大盤月線過熱防線】：要求買進當天大盤月線乖離率 <= 2.0%
+  if market_info:
+    taiex_ma20_bias_today = float(market_info['taiex_ma20_bias_pct'])
+    if taiex_ma20_bias_today > 2.0:
+      if verbose:
+        print(
+            f'❌ [{func_name}] 🛑 買進日大盤月線乖離率過熱'
+            f' ({taiex_ma20_bias_today:.2f}% > 2.0%) ➔ 一票否決阻斷選股。'
+        )
+      return False, {}
 
   profile = profile or {}
 
-  # -------------------------------------------------------------------------
-  # 【階段 1】歷史 K 線筆數驗證 (MA60/MA240 基礎需 60 筆，加上右側延遲視窗 max 3 筆)
-  # -------------------------------------------------------------------------
+  # 歷史 K 線筆數驗證 (MA60/MA240 基礎需 60 筆，加上右側延遲視窗 max 3 筆)
   if len(df_single) < 63:
     if verbose:
       print(
@@ -182,26 +197,25 @@ def st_qiantang_f1_spt_growth_1210_3(
     return False, {}
 
   # =========================================================================
-  # 內部私有輔助函式：專責純數據計算 Tb 發動日起漲訊號與三前置防線 (模組一前置選股)
+  # 內部私有輔助函式：專責純數據計算 Tbase 發動日起漲訊號與三前置防線 (層級 2 & 層級 3)
   # (確定英文 Key 直接中括號索引存取，無預設值填補，缺失直接拋出 KeyError)
   # =========================================================================
   def _check_f1_1210_3_base_signal(
-      df_past_data: pd.DataFrame, target_row: pd.Series, m_info: dict
+      df_past_data: pd.DataFrame, target_row: pd.Series
   ) -> tuple[bool, dict]:
     if len(df_past_data) < 2:
       return False, {}
 
-
     # ---------------------------------------------------------------------
-    # 2. A1 個股基礎價量與單筆均張資料讀取 (純英文欄位直接中括號索引存取)
+    # 【層級 2：點火日 F1 核心起漲基因】 (Tbase 發動日端審查)
     # ---------------------------------------------------------------------
     close_0 = float(target_row['close'])
     open_0 = float(target_row['open'])
     max_0 = float(target_row['max'])
     min_0 = float(target_row['min'])
     easy_0 = float(target_row['easy_line'])
-    vol_0 = float(target_row['Trading_Volume'])        # 單位：股數
-    spt_0 = float(target_row['shares_per_trans'])      # 單位：張/筆
+    vol_0 = float(target_row['Trading_Volume'])  # 單位：股數
+    spt_0 = float(target_row['shares_per_trans'])  # 單位：張/筆
 
     # 讀取發動前 1 日與前 2 日單筆均張，進行連續 2 日遞增比對
     d1_sub = df_past_data.iloc[-1]
@@ -210,28 +224,24 @@ def st_qiantang_f1_spt_growth_1210_3(
     spt_2 = float(d2_sub['shares_per_trans'])
 
     # F1 三大起漲點火基因判定
-    cond1_above_easy = close_0 > easy_0                 # 上輕鬆：收盤價 > 輕鬆線
-    cond2_spt_growing = spt_0 > spt_1 > spt_2         # 張/筆連 2 日遞增
-    cond3_vol_min = vol_0 >= 500 * 1000                # 成交量 >= 500 張 (500,000 股)
+    cond1_above_easy = close_0 > easy_0  # 上輕鬆：收盤價 > 輕鬆線
+    cond2_spt_growing = spt_0 > spt_1 > spt_2  # 張/筆連 2 日遞增
+    cond3_vol_min = vol_0 >= 500 * 1000  # 成交量 >= 500 張 (500,000 股)
 
     base_f1_hit = cond1_above_easy and cond2_spt_growing and cond3_vol_min
     if not base_f1_hit:
       return False, {}
 
     # ---------------------------------------------------------------------
-    # 3. 條件 A 檢驗【散戶過熱與假鎖碼防線】：要求融資當日增減 <= +400 張
-    # 說明：排除散戶融資大舉湧入追高 (margin_diff_shares > 400.0) 或當沖拉高甩貨之假鎖碼陷阱。
+    # 【層級 3：點火日三大前置風控與雙軌位階分流】 (Tbase 發動日端審查)
     # ---------------------------------------------------------------------
+    # 1. 條件 A【散戶過熱與假鎖碼防線】：要求融資當日增減 <= +400 張
     margin_diff_0 = float(target_row['margin_diff_shares'])  # 原生即為張數
     if margin_diff_0 > 400.0:
       return False, {}
 
-    # ---------------------------------------------------------------------
-    # 4. 濾網二檢驗【年線高扣抵解套大牆防線】：
+    # 2. 濾網二【年線高扣抵解套大牆防線帶主力豁免】：
     # 排除 (年線扣抵位置 > 40.0% 且 季線乖離率 > 15.0% 且 主力買超 < 500 張)
-    # 說明：過濾個股衝撞下彎年線高扣抵大牆 (扣抵>40%) 且股價高乖離 (ma60_bias>15%) 之暴跌陷阱；
-    #      若主力當日大額買超 (>= 500張)，代表實力大戶砸重金強攻突破，開啟飆股豁免門放行。
-    # ---------------------------------------------------------------------
     ma240_deduct_0 = float(target_row['ma240_deduct_bias'])
     ma60_bias_0 = float(target_row['ma60_bias'])
     major_net_0 = float(target_row['major_net'])
@@ -244,13 +254,12 @@ def st_qiantang_f1_spt_growth_1210_3(
     if cond_excl_high_deduct:
       return False, {}
 
-    # ---------------------------------------------------------------------
-    # 5. 市場活性與位階特徵讀取與雙軌前置門檻 (繼承 1210_2 雙軌門檻解耦架構)
-    # ---------------------------------------------------------------------
+    # 3. 市場活性護城河：融資使用率 >= 0.8% (過濾無熱度之殭屍股)
     margin_usage_0 = float(target_row['margin_usage_pct'])
-    if margin_usage_0 < 0.8:  # 融資使用率下限 (過濾冷門殭屍股)
+    if margin_usage_0 < 0.8:
       return False, {}
 
+    # 4. 雙軌位階彈性分流 (以距 52 週高點 >= -15.0% 切分 Track A 與 Track B)
     dist_52w_0 = float(target_row['dist_to_52w_high_pct'])
     easy_slope_0 = float(target_row['easy_line_slope'])
     upper_shadow_0 = float(target_row['upper_shadow_ratio'])
@@ -265,14 +274,14 @@ def st_qiantang_f1_spt_growth_1210_3(
     major_ratio_0 = (major_net_0 / vol_lots_0) if vol_lots_0 > 0 else 0.0
 
     if is_track_a:
-      # 【第一軌 (Track A)：強勢高位軌 (距 52W 高點 >= -15.0%)】
+      # 【Track A：強勢高位軌 (距 52W 高點 >= -15.0%)】
       atr14_0 = float(target_row['atr14_pct'])
 
       cond_ta_atr = atr14_0 >= 2.1
       cond_ta_ma60_bias = ma60_bias_0 >= 4.0
-      # Track A 規模解偏與鎖碼純度：主力買超占比 >= 1.5% 或 主力買超 >= 200 張
+      # 主力鎖碼純度：主力買超占比 >= 1.5% 或 主力買超 >= 200 張
       cond_ta_major_buy = (major_ratio_0 >= 0.015) or (major_net_0 >= 200.0)
-      # 趨勢加速度：輕鬆線 OLS 斜率 >= +0.01
+      # 趨勢右側發散：輕鬆線 OLS 斜率 >= +0.01
       cond_ta_slope = easy_slope_0 >= 0.01
 
       track_pass = (
@@ -282,9 +291,8 @@ def st_qiantang_f1_spt_growth_1210_3(
           and cond_ta_slope
       )
       track_label = 'Track A (強勢高位軌 A-SF2)'
-        
     else:
-      # 【第二軌 (Track B)：低位打底軌 (距 52W 高點 < -15.0%)】
+      # 【Track B：低位打底軌 (距 52W 高點 < -15.0%)】
       ma60_deduct_0 = float(target_row['ma60_deduct_bias'])
       ma240_bias_0 = float(target_row['ma240_bias'])
       base_days_0 = int(target_row['base_consolidation_days'])
@@ -292,7 +300,7 @@ def st_qiantang_f1_spt_growth_1210_3(
       cond_tb_ma240 = ma240_bias_0 >= -10.0
       cond_tb_ma60_bias = ma60_bias_0 >= 2.0
       cond_tb_ma60_deduct = ma60_deduct_0 > 0.0
-      # Track B 規模解偏：主力買超占比 >= 1.5% 或 主力買超 >= 200 張
+      # 主力規模解偏：主力買超占比 >= 1.5% 或 主力買超 >= 200 張
       cond_tb_major_buy = (major_ratio_0 >= 0.015) or (major_net_0 >= 200.0)
       # 低位沉澱底座：打底天數 >= 30 天 且 輕鬆線 OLS 斜率 >= +0.01
       cond_tb_base_days = base_days_0 >= 30
@@ -338,7 +346,7 @@ def st_qiantang_f1_spt_growth_1210_3(
     return True, base_metrics
 
   # =========================================================================
-  # 兩階段無未來視角巡檢與右側 Confirmation 通道 (結構化走訪 0 ➔ 1 ➔ 2 ➔ 3)
+  # 【層級 4：右側 Confirmation 五大時間通道 (買進日 Tentry 結構化巡檢 delay_days = 0~3)】
   # =========================================================================
   T_today = df_single.iloc[-1]  # 今天 (Day T，進場買進確認日)
 
@@ -354,77 +362,27 @@ def st_qiantang_f1_spt_growth_1210_3(
       continue
 
     row_tbase = df_single.iloc[pos_break]  # Tb 發動日
-    df_past = df_single.iloc[:pos_break]   # Tb 發動日前之歷史數據切片
+    df_past = df_single.iloc[:pos_break]  # Tb 發動日前之歷史數據切片
 
-    # Step 1: 呼叫內嵌 private 函式判定 Tb 點火、三前置防線與模組一選股過濾
+    # 呼叫內嵌 private 函式判定 Tb 點火、三前置防線與模組一選股過濾
     is_base_pass, base_metrics = _check_f1_1210_3_base_signal(
-        df_past, row_tbase, market_info
+        df_past, row_tbase
     )
     if not is_base_pass:
       continue
 
-    # Step 2: 右側價量型態與時間視窗確認 (Confirmation Channels)
     confirm_pass = False
     channel_label = ''
 
     if d_days == 0 and base_metrics['is_track_a']:
-      # 通道 1 (delay_days = 0, Track A 當日即時極強卡位)
+      # 通道一 (delay_days = 0, Track A 當日即時極強卡位，瘦身：已剔除重複的 major_net > 0)
       cond_t0_body = base_metrics['body_ratio'] >= 50.0
       cond_t0_shadow = base_metrics['upper_shadow_ratio'] <= 15.0
-      cond_t0_major = base_metrics['major_net'] > 0.0
-      confirm_pass = cond_t0_body and cond_t0_shadow and cond_t0_major
+      confirm_pass = cond_t0_body and cond_t0_shadow
       channel_label = 'Track A (T0 當日極強鎖碼卡位過關)'
 
     elif d_days == 1 and base_metrics['is_track_a']:
-      # ===================================================================
-      # 通道 2 (delay_days = 1, Track A T-1 右側強勢攻擊 ＋ 🌟 黃金籌碼與風控防線)
-      # ===================================================================
-      close_1 = base_metrics['close']
-      open_1 = base_metrics['open']
-      min_1 = base_metrics['min']
-
-      close_today = float(T_today['close'])
-      open_today = float(T_today['open'])
-      min_today = float(T_today['min'])
-      easy_today = float(T_today['easy_line'])
-
-      # -------------------------------------------------------------------
-      # 防線 1：寬鬆價量底線 (允許 T-1 日健康震盪洗盤，最低價不破發動日低點 2% 且守住輕鬆線)
-      # -------------------------------------------------------------------
-      cond_t1_low_hold = (min_today >= min_1 * 0.98) and (
-          close_today >= easy_today
-      )
-
-      # -------------------------------------------------------------------
-      # 防線 2：籌碼雙軌解耦支持 (外資買超 >= 0 張  OR  主力買超 >= 100 張)
-      # 說明：相容台股「外資主導型」與「本土主力大戶主導型」雙重飆股基因
-      # 註：若資料欄位名稱為英文，請對應取用 T_today['major_net'] 與外資欄位
-      # -------------------------------------------------------------------
-      foreign_net_today = float(T_today['foreign_net'])
-      major_net_today = float(T_today['major_net'])
-      cond_t1_chip_support = (foreign_net_today >= 0.0) or (
-          major_net_today >= 100.0
-      )
-
-      # -------------------------------------------------------------------
-      # 防線 3：波動過熱風控防線 (14日 ATR 波動率 <= 4.0% 且 季線乖離率 <= 20.0%)
-      # 說明：一票否決高檔過熱與劇烈甩頭拉回地雷
-      # -------------------------------------------------------------------
-      atr14_pct_today = float(T_today['atr14_pct'])
-      ma60_bias_today = float(T_today['ma60_bias'])
-
-      cond_t1_risk_control = (atr14_pct_today <= 4.0) and (
-          ma60_bias_today <= 20.0
-      )
-
-      # 三大防線同時滿足，即判定 T-1 強攻通道過關
-      confirm_pass = (
-          cond_t1_low_hold and cond_t1_chip_support and cond_t1_risk_control
-      )
-      channel_label = "Track A (T-1 右側強勢攻擊 ＋ 籌碼雙軌與波動防線過關)"
-
-      """
-      # 通道 2 (delay_days = 1, Track A T-1 右側強勢攻擊)
+      # 通道二 (delay_days = 1, Track A T-1 右側強勢攻擊)
       c_t = float(T_today['close'])
       o_t = float(T_today['open'])
       l_t = float(T_today['min'])
@@ -438,12 +396,10 @@ def st_qiantang_f1_spt_growth_1210_3(
       confirm_pass = (
           cond_t1_open and cond_t1_gain and cond_t1_red and cond_t1_low
       )
-        
       channel_label = 'Track A (T-1 右側強勢攻擊過關)'
-      """
 
     elif d_days == 2 and base_metrics['is_track_a']:
-      # 通道 3 (delay_days = 2, Track A T-2 洗盤甩轎復甦)
+      # 通道三 (delay_days = 2, Track A T-2 洗盤甩轎復甦)
       c_t = float(T_today['close'])
       o_t = float(T_today['open'])
       l_t = float(T_today['min'])
@@ -460,7 +416,7 @@ def st_qiantang_f1_spt_growth_1210_3(
       channel_label = 'Track A (T-2 洗盤甩轎復甦過關)'
 
     elif d_days == 3 and base_metrics['is_track_a']:
-      # 通道 4 (delay_days = 3, Track A T-3 延伸洗盤鎖碼確認過關)
+      # 通道四 (delay_days = 3, Track A T-3 延伸洗盤鎖碼確認過關)
       c_t = float(T_today['close'])
       e_t = float(T_today['easy_line'])
       c_tb = base_metrics['close']
@@ -470,7 +426,7 @@ def st_qiantang_f1_spt_growth_1210_3(
       channel_label = 'Track A (T-3 延伸洗盤鎖碼確認過關)'
 
     elif d_days == 3 and (not base_metrics['is_track_a']):
-      # 通道 5 (delay_days = 3, Track B T-3 低位鎖碼確認)
+      # 通道五 (delay_days = 3, Track B T-3 低位鎖碼確認過關)
       c_t = float(T_today['close'])
       e_t = float(T_today['easy_line'])
       c_tb = base_metrics['close']
@@ -483,7 +439,7 @@ def st_qiantang_f1_spt_growth_1210_3(
       continue
 
     # =========================================================================
-    # 模組二：買進前夕高檔背離與竭盡防線 (Validation Gate at Day T)
+    # 【層級 5：買進前夕 Validation Gate (買進日 Tentry 高檔抽查)】
     # =========================================================================
     ma60_bias_today = float(T_today['ma60_bias'])
     k_today = float(T_today['K'])
@@ -514,7 +470,7 @@ def st_qiantang_f1_spt_growth_1210_3(
       ):
         continue
 
-    # 兩段式驗證完全通過！紀錄觸發成果
+    # 五層驗證完全通過！紀錄觸發成果
     is_hit = True
     active_delay_days = d_days
     confirm_channel_name = channel_label
@@ -544,29 +500,28 @@ def st_qiantang_f1_spt_growth_1210_3(
 
     print('\n' + '=' * 75)
     print(
-        f"🔔 [{func_name}] 股票: {stock_id_str} | Tb發動日: {tbase_date_str} ➔"
-        f" 買進日: {today_date_str} | 通道: {confirm_channel_name}"
+        f'🔔 [{func_name}] 股票: {stock_id_str} | Tb發動日: {tbase_date_str} ➔'
+        f' 買進日: {today_date_str} | 通道: {confirm_channel_name}'
     )
     print('-' * 75)
     print(
-        f"  [✓] 1. Tb 點火驗證 (上輕鬆+張/筆遞增) : Close=${close_tbase:.2f},"
-        f" Easy=${hit_metrics['easy_line']:.2f}"
+        f"  [✓] 1. 層級1 大盤風控 : 買進日大盤月線乖離="
+        f"{float(market_info['taiex_ma20_bias_pct']):.2f}% (<=2.0%)"
     )
     print(
-        f"  [✓] 2. 三大前置防線驗證 : 融資增減={hit_metrics['margin_diff_shares']:.0f}張 (<=400), "
-        f"大盤月乖={float(market_info['taiex_ma20_bias_pct']):.2f}% (<=2.0%), "
-        f"年線扣抵={hit_metrics['ma240_deduct_bias']:.1f}%"
+        f"  [✓] 2. 層級2 Tb點火基因 : Close=${close_tbase:.2f},"
+        f" Easy=${hit_metrics['easy_line']:.2f}, SPT連增"
     )
     print(
-        f"  [✓] 3. 模組一前置選股過濾 : 通過 {hit_metrics['track_label']}"
-        f" (距52W高點: {hit_metrics['dist_to_52w_high_pct']:.2f}%)"
+        f"  [✓] 3. 層級3 前置防線 : 融資增減={hit_metrics['margin_diff_shares']:.0f}張 (<=400),"
+        f" 年線扣抵={hit_metrics['ma240_deduct_bias']:.1f}%"
     )
     print(
-        f"  [✓] 4. 模組二高檔 Validation Gate : 通過買進前夕高檔背離與竭盡抽查"
+        f"  [✓] 4. 層級4 右側確認 : 通過 {confirm_channel_name} (delay_days={active_delay_days}天,"
+        f" 戰術報酬: {confirm_ret_pct:+.2f}%)"
     )
     print(
-        f"  [✓] 5. 右側 Confirmation 確認 : delay_days={active_delay_days} 天"
-        f" (戰術報酬: {confirm_ret_pct:+.2f}%)"
+        f"  [✓] 5. 層級5 高檔 Validation Gate : 通過買進前夕高檔背離與竭盡抽查"
     )
     print('-' * 75)
     print(
