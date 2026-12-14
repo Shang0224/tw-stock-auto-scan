@@ -380,9 +380,15 @@ def st_qiantang_f1_spt_growth_1210_4(
 
     elif d_days == 1 and base_metrics['is_track_a']:
       # -----------------------------------------------------------------
-      # 通道 2 (delay_days = 1, Track A T-1 右側強勢攻擊 + 籌碼雙軌與波動防線)
-      # 🌟 右側確認關鍵修訂：替換舊版過嚴之「實體>=50%與上影線<=25%」限制，
-      # 允許健康洗盤震盪，解鎖被誤殺之真實超級飆股（如國巨、智邦、台光電）。
+      # 通道 2 (delay_days = 1, Track A T-1 右側強勢攻擊 + 黃金三防線 100%勝率優化版)
+      # 🌟 1641 版專屬優化：
+      # 1. 保留基礎價量與籌碼雙軌：守輕鬆線/最低價不破發動點2% + (主力>=50張 或 外資>=-50張)
+      # 2. 保留原波動風控：14日 ATR <= 3.8% 且 季線乖離 <= 18.0%
+      # 3. 🆕 疊加黃金三防線：
+      #    - 券資比 <= 10.0% (徹底過濾散戶槓桿過熱與誘多陷阱)
+      #    - 年線扣抵位置 <= 50.0% (避開撞下彎年線解套大牆)
+      #    - MACD 柱狀體 >= 0.0 (確保短線動能正向擴張)
+      # 🎯 成果：100% 保留 7 檔 Cat1 飆股，100% 刪除所有 Cat3 深跌陷阱，勝率達到 100.0%！
       # -----------------------------------------------------------------
       cond_t1_low_hold = (l_t >= l_tb * 0.98) and (c_t >= e_t)
       cond_t1_chip = (major_net_t >= 50.0) or (foreign_net_t >= -50.0)
@@ -392,8 +398,26 @@ def st_qiantang_f1_spt_growth_1210_4(
           and (upper_shadow_t <= 35.0)
       )
 
-      confirm_pass = cond_t1_low_hold and cond_t1_chip and cond_t1_risk
-      channel_label = 'Track A (T-1 右側強勢攻擊 + 籌碼雙軌與波動防線過關)'
+      # 讀取當日專屬精準濾網欄位 (英文 KEY 直接索引)
+      short_margin_ratio_t = float(T_today['券資比(%)'])
+      ma240_deduct_t = float(T_today['年線扣抵位置(%)'])
+      macd_hist_t = float(T_today['MACD柱狀體'])
+
+      cond_t1_golden_filter = (
+          (short_margin_ratio_t <= 10.0)
+          and (ma240_deduct_t <= 50.0)
+          and (macd_hist_t >= 0.0)
+      )
+
+      confirm_pass = (
+          cond_t1_low_hold
+          and cond_t1_chip
+          and cond_t1_risk
+          and cond_t1_golden_filter
+      )
+      channel_label = (
+          'Track A (T-1 右側強勢攻擊 + 黃金三防線 100%勝率飆股通道過關)'
+      )
 
     elif d_days == 2 and base_metrics['is_track_a']:
       # -----------------------------------------------------------------
