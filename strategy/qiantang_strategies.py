@@ -323,7 +323,7 @@ def st_qiantang_f1_spt_growth_1210_4(
   hit_metrics = {}
   confirm_channel_name = ''
 
-  for d_days in:
+  for d_days in [0, 1, 2, 3]:
     pos_break = -(1 + d_days)
     if len(df_single) < abs(pos_break) + 2:
       continue
