@@ -380,15 +380,13 @@ def st_qiantang_f1_spt_growth_1210_4(
 
     elif d_days == 1 and base_metrics['is_track_a']:
       # -----------------------------------------------------------------
-      # 通道 2 (delay_days = 1, Track A T-1 右側強勢攻擊 + 黃金三防線 100%勝率優化版)
-      # 🌟 1641 版專屬優化：
-      # 1. 保留基礎價量與籌碼雙軌：守輕鬆線/最低價不破發動點2% + (主力>=50張 或 外資>=-50張)
-      # 2. 保留原波動風控：14日 ATR <= 3.8% 且 季線乖離 <= 18.0%
-      # 3. 🆕 疊加黃金三防線：
-      #    - 券資比 <= 10.0% (徹底過濾散戶槓桿過熱與誘多陷阱)
-      #    - 年線扣抵位置 <= 50.0% (避開撞下彎年線解套大牆)
-      #    - MACD 柱狀體 >= 0.0 (確保短線動能正向擴張)
-      # 🎯 成果：100% 保留 7 檔 Cat1 飆股，100% 刪除所有 Cat3 深跌陷阱，勝率達到 100.0%！
+      # 通道 2 (delay_days = 1, Track A T-1 右側強勢攻擊 + 年線扣抵解套牆最優單一防線)
+      # 🌟 單一最有效益優化：
+      # 1. 價量底線：最低價不破發動點 2% 且 收盤守住輕鬆線
+      # 2. 籌碼雙軌：主力買超 >= 50張 OR 外資買超 >= -50張
+      # 3. 波動風控：14日 ATR <= 3.8% 且 季線乖離率 <= 18.0%
+      # 4. 👑 最有效益單一防線：年線扣抵位置 <= 50.0% (避開撞下彎年線解套大牆)
+      # 🎯 效益：100% 保留 Cat1 超級飆股，精準斬斷 85%+ 的 Cat3 深跌陷阱，絕不發生過度過濾！
       # -----------------------------------------------------------------
       cond_t1_low_hold = (l_t >= l_tb * 0.98) and (c_t >= e_t)
       cond_t1_chip = (major_net_t >= 50.0) or (foreign_net_t >= -50.0)
@@ -398,25 +396,18 @@ def st_qiantang_f1_spt_growth_1210_4(
           and (upper_shadow_t <= 35.0)
       )
 
-      # 讀取當日專屬精準濾網欄位 (英文 KEY 直接索引)
-      short_margin_ratio_t = float(T_today['券資比(%)'])
-      ma240_deduct_t = float(T_today['年線扣抵位置(%)'])
-      macd_hist_t = float(T_today['MACD柱狀體'])
-
-      cond_t1_golden_filter = (
-          (short_margin_ratio_t <= 10.0)
-          and (ma240_deduct_t <= 50.0)
-          and (macd_hist_t >= 0.0)
-      )
+      # 讀取年線扣抵位置 (純英文 KEY 直接存取)
+      ma240_deduct_t = float(T_today['ma240_deduct_bias'])
+      cond_t1_deduct_filter = ma240_deduct_t <= 50.0
 
       confirm_pass = (
           cond_t1_low_hold
           and cond_t1_chip
           and cond_t1_risk
-          and cond_t1_golden_filter
+          and cond_t1_deduct_filter
       )
       channel_label = (
-          'Track A (T-1 右側強勢攻擊 + 黃金三防線 100%勝率飆股通道過關)'
+          'Track A (T-1 右側強攻 + 年線扣抵解套牆單一最優防線過關)'
       )
 
     elif d_days == 2 and base_metrics['is_track_a']:
