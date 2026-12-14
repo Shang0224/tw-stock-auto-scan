@@ -417,33 +417,19 @@ def st_qiantang_f1_spt_growth_1210_4(
 
     elif d_days == 3 and base_metrics['is_track_a']:
       # -----------------------------------------------------------------
-      # 通道 4 (delay_days = 3, Track A T-3 延伸洗盤鎖碼確認過關 + 風控疊加)
+      # 通道 4 (delay_days = 3, Track A T-3 延伸洗盤大樣本鎖碼 - 採用 1210_2 純價量門檻)
       # -----------------------------------------------------------------
       cum_ret = (c_t - c_tb) / c_tb if c_tb > 0 else -999.0
-      cond_t3_base = (cum_ret >= 0.0) and (c_t >= e_t)
-
-      cond_t3_risk = (
-          (ma60_bias_t <= 16.0)
-          and (foreign_net_t <= 1000.0)
-          and (margin_diff_t <= 300.0)
-      )
-      confirm_pass = cond_t3_base and cond_t3_risk
-      channel_label = 'Track A (T-3 延伸洗盤鎖碼 + d3防過熱風控過關)'
+      confirm_pass = (cum_ret >= 0.0) and (c_t >= e_t)
+      channel_label = 'Track A (T-3 延伸洗盤鎖碼確認過關)'
 
     elif d_days == 3 and (not base_metrics['is_track_a']):
       # -----------------------------------------------------------------
-      # 通道 5 (delay_days = 3, Track B T-3 低位鎖碼確認 + 風控疊加)
+      # 通道 5 (delay_days = 3, Track B T-3 低位打底大樣本鎖碼 - 採用 1210_2 純價量門檻)
       # -----------------------------------------------------------------
       cum_ret = (c_t - c_tb) / c_tb if c_tb > 0 else -999.0
-      cond_t3_base = (cum_ret >= 0.0) and (c_t >= e_t)
-
-      cond_t3_risk = (
-          (ma60_bias_t <= 16.0)
-          and (foreign_net_t <= 1000.0)
-          and (margin_diff_t <= 300.0)
-      )
-      confirm_pass = cond_t3_base and cond_t3_risk
-      channel_label = 'Track B (T-3 低位鎖碼確認 + d3防過熱風控過關)'
+      confirm_pass = (cum_ret >= 0.0) and (c_t >= e_t)
+      channel_label = 'Track B (T-3 低位鎖碼確認過關)'
 
     if confirm_pass:
       is_hit = True
