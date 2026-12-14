@@ -110,7 +110,7 @@ def is_valid(val):
 # =====================================================================
 # F1. 筆張現形
 # =====================================================================
-def st_qiantang_f1_spt_growth_1210_3(
+def st_qiantang_f1_spt_growth_1210_4(
     df_single: pd.DataFrame,
     profile: dict = None,
     verbose: bool = DEBUG_VERBOSE,
@@ -323,7 +323,7 @@ def st_qiantang_f1_spt_growth_1210_3(
   hit_metrics = {}
   confirm_channel_name = ''
 
-  for d_days in [0, 1, 2, 3]:
+  for d_days in:
     pos_break = -(1 + d_days)
     if len(df_single) < abs(pos_break) + 2:
       continue
@@ -485,7 +485,7 @@ def st_qiantang_f1_spt_growth_1210_3(
         or cond_excl_margin_surge
         or cond_excl_shadow
     ):
-      continue
+      return False, {}  # 修正處：不在迴圈內，改回傳不通過 (False, {})
 
   # 兩段式驗證完全通過！紀錄觸發成果並呼叫 make_info 封裝回傳
   close_buy = c_t
