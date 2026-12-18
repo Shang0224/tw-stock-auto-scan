@@ -26,6 +26,7 @@ USE_TENTRY_AS_METRIC_BASE = True #輸出指標是否為Tentry當日的指標
 
 # 2. 匯入 7 大多方選股策略與優化策略
 from strategy.qiantang_strategies import (
+    st_qiantang_f1_spt_growth_1210_5,
     st_qiantang_f1_spt_growth_1210_4,
     st_qiantang_f1_spt_growth_1210_3,
     st_qiantang_f1_spt_growth_1210_2,
@@ -151,6 +152,7 @@ from utils import (
 # 💡 目前僅單獨測試：st_qiantang_f3_after_shakeout_20261001_1
 
 TEST_QIANTANG_STRATEGY = [
+    st_qiantang_f1_spt_growth_1210_5,
     st_qiantang_f1_spt_growth_1210_4,
     st_qiantang_f1_spt_growth_1210_3,
     st_qiantang_f1_spt_growth_1210_2,
