@@ -465,7 +465,7 @@ def st_qiantang_f1_spt_growth_1210_5(
       cum_ret = (c_t - c_tb) / c_tb if c_tb > 0 else -999.0
       cond_t3_base = (cum_ret >= 0.0) and (c_t >= e_t)
 
-      taiex_ema60_slope_t = float(T_today['大盤EMA60斜率(5日差值/OLS)'])
+      taiex_ema60_slope_t = float(market_info['taiex_EMA60_slope'])
       cond_t3_track_a_filter = (
           taiex_ema60_slope_t <= 45.0
       )  # 僅大盤斜率防線，無成交量上限
@@ -947,7 +947,7 @@ def st_qiantang_f1_spt_growth_1210_4(
       cond_t3_base = (cum_ret >= 0.0) and (c_t >= e_t)
 
       #turnover_100m_t = float(T_today['成交金額(億元)'])
-      taiex_ema60_slope_t = float(T_today['大盤EMA60斜率(5日差值/OLS)'])
+      taiex_ema60_slope_t = float(market_info['taiex_EMA60_slope'])
 
       cond_t3_track_a_filter = (taiex_ema60_slope_t <= 45.0)
 
