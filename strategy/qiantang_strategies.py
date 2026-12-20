@@ -3909,11 +3909,7 @@ def st_qiantang_f2_volume_breakout_1208_1(
                 if (m_info and 'taiex_ema60_bias_pct' in m_info)
                 else float(T_break['大盤季線乖離率(%)'])
             )
-            taiex_slope = (
-                float(m_info['taiex_EMA60_slope'])
-                if (m_info and 'taiex_EMA60_slope' in m_info)
-                else float(T_break['大盤EMA60斜率(5日差值/OLS)'])
-            )
+            taiex_slope = float(m_info['taiex_EMA60_slope'])
 
             # [第一軌篩選 1.1] 超額季線乖離與大盤順風：
             # - 個股超額季線乖離率 (rel_bias = ma60_bias - taiex_ema60_bias) >= +1.5% (個股表現強於大盤)
@@ -4256,11 +4252,8 @@ def st_qiantang_f2_volume_breakout_1208(
                 if (m_info and 'taiex_ema60_bias_pct' in m_info)
                 else float(T_break['大盤季線乖離率(%)'])
             )
-            taiex_slope = (
-                float(m_info['taiex_EMA60_slope'])
-                if (m_info and 'taiex_EMA60_slope' in m_info)
-                else float(T_break['大盤EMA60斜率(5日差值/OLS)'])
-            )
+            
+            taiex_slope = float(m_info['taiex_EMA60_slope'])
 
             rel_bias = stock_bias_b - taiex_ema60_bias
 
