@@ -5041,8 +5041,9 @@ def st_qiantang_f1_spt_growth_20261202_1(
         consolidation_days_tbase = int(target_row["base_consolidation_days"])
         main_5d_lots = float(target_row["major_5d_shares_sum"]) / 1000.0
 
-        turnover_rate_tbase = float(target_row["Trading_turnover"]) if "Trading_turnover" in target_row.index else None
-        turnover_amount = vol_tbase * close_tbase
+        #turnover_rate_tbase = float(target_row["Trading_turnover"]) if "Trading_turnover" in target_row.index else None
+        #turnover_amount = vol_tbase * close_tbase
+        turnover_amount = float(target_row["Trading_money"])
         vol_boost_ratio = (vol_tbase / vol_ma5_prior) if vol_ma5_prior > 0 else 0.0
         ma5_ma20_vol_ratio = (vol_ma5_prior / vol_ma20_prior) if vol_ma20_prior > 0 else 1.0
 
