@@ -496,23 +496,15 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   # -----------------------------------------------------------------------------
   # 1. ATR 14日平均真實波幅 (全向量化，瞬間完成)
   # -----------------------------------------------------------------------------
-  """
+  
   high_low = df['max'] - df['min']
+
+  
   high_close_prev = (df['max'] - df['close'].shift(1)).abs()
   low_close_prev = (df['min'] - df['close'].shift(1)).abs()
   tr = np.maximum(high_low, np.maximum(high_close_prev, low_close_prev))
-  df['atr14'] = tr.ewm(span=14, adjust=False).mean()
-  df['atr14_pct'] = (df['atr14'] / df['close']) * 100.0  # ATR 波動度 %
-  """
-  tr = np.maximum(
-      high_low,
-      np.maximum(
-          (df['max'] - df['close'].shift(1)).abs(),
-          (df['min'] - df['close'].shift(1)).abs(),
-      ),
-  )
   df['atr14'] = tr.ewm(span=14, adjust=False, min_periods=14).mean()
-  df['atr14_pct'] = (df['atr14'] / df['close']) * 100.0
+  df['atr14_pct'] = (df['atr14'] / df['close']) * 100.0  # ATR 波動度 %
 
   # -----------------------------------------------------------------------------
   # 2. 布林通道擠壓度 (Bollinger Bandwidth %，全向量化)
