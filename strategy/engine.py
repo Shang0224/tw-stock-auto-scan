@@ -250,6 +250,24 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
     res = linregress(x, series.values)
     return res.slope
 
+  # 計算 MA60 與 MA240 近 20 日 OLS 斜率並正規化
+  raw_ma60_slope = (
+      df['MA60']
+      .rolling(window=20, min_periods=20)
+      .apply(_calc_slope_20, raw=False)
+  )
+  df['ma60_slope_raw'] = raw_ma60_slope  # 保留金額斜率 (元/日)
+  df['ma60_slope'] = (raw_ma60_slope / df['MA60']) * 100.0  # 正規化為 %/日
+
+  raw_ma240_slope = (
+      df['MA240']
+      .rolling(window=20, min_periods=20)
+      .apply(_calc_slope_20, raw=False)
+  )
+  df['ma240_slope_raw'] = raw_ma240_slope  # 保留金額斜率 (元/日)
+  df['ma240_slope'] = (raw_ma240_slope / df['MA240']) * 100.0  # 正規化為 %/日
+    
+  """
   df['ma60_slope'] = (
       df['MA60']
       .rolling(window=20, min_periods=20)
@@ -260,6 +278,7 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
       .rolling(window=20, min_periods=20)
       .apply(_calc_slope_20, raw=False)
   )
+  """
 
   # 季線 (MA60) 與年線 (MA240) 扣抵位置 % [(目前收盤價 - 扣抵價) / 扣抵價 * 100]
   close_shift60 = df['close'].shift(60)
