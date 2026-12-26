@@ -173,7 +173,8 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   df['volume_20_ma'] = df['Trading_Volume'].rolling(20).mean()
 
   # 計算成交金額（若 FinMind 每日股價沒有直接給 amount，用 close * Trading_Volume 計算）
-  df['trading_amount'] = df['close'] * df['Trading_Volume']
+  #df['trading_amount'] = df['close'] * df['Trading_Volume']
+  df['trading_amount'] = df['Trading_money']
 
   # =========================================================================
   # 5. 計算單筆均張 (SPT = (Trading_Volume / 1000) / Trading_turnover)
