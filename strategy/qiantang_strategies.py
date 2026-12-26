@@ -398,7 +398,7 @@ def st_qiantang_f1_spt_growth_1210_5(
       cond_t0_base = cond_t0_body and cond_t0_shadow and cond_t0_major
 
       cond_t0_risk = (
-          (foreign_net_t <= 1500.0)
+          (foreign_net_t <= 1500.0 * 1000) #1500張 * 1000股
           and (margin_diff_t >= -100.0)
           and (margin_diff_t <= 200.0)  # 微調：融資當日增減上限 <= 200 張
           and (ma60_bias_t >= 6.0)
