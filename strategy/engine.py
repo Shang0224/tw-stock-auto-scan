@@ -154,6 +154,7 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   # =========================================================================
   # 2. 9日 KD 指標計算 (使用 FinMind 專用欄位：min / max)
   # =========================================================================
+  """
   low_min = df['min'].rolling(9).min()
   high_max = df['max'].rolling(9).max()
 
@@ -162,10 +163,17 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
 
   rsv = (df['close'] - low_min) / denom * 100
   rsv = rsv.fillna(50)  # 漲跌停無振幅時分母為 0，以 50 替代
+  """
+
+  # 2. 9日 KD 指標計算 (未滿 9 天設為 NaN，移除 fillna(50))
+  low_min = df['min'].rolling(9, min_periods=9).min()
+  high_max = df['max'].rolling(9, min_periods=9).max()
+  denom = (high_max - low_min).replace(0, np.nan)
+  rsv = (df['close'] - low_min) / denom * 100.0  # 保持 NaN，不使用 fillna(50)
 
   # 3. 符合台股標準 KD 遞迴算式 (1/3 平滑, adjust=False)
   df['K'] = rsv.ewm(com=2, adjust=False).mean()
-  df['D'] = df['K'].ewm(com=2, adjust=False).mean()
+  df['D'] = df['K'].ewm(com=2, adjust=False).mean()    
 
   # =========================================================================
   # 4. 第二類策略專用：20日均量與成交金額防線 (使用 FinMind 的 Trading_Volume)
@@ -445,11 +453,24 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   
 
   # 🌟 新增：全量計算 MACD (12, 26, 9) 指標
+  """
   exp1 = df['close'].ewm(span=12, adjust=False).mean()
   exp2 = df['close'].ewm(span=26, adjust=False).mean()
   df['dif'] = exp1 - exp2
   df['dem'] = df['dif'].ewm(span=9, adjust=False).mean()
   df['osc'] = (df['dif'] - df['dem']) * 2.0  # MACD 柱狀體
+  """
+
+  # 3. MACD 指標 (26日暖機期前傳回 NaN)
+  exp1 = df['close'].ewm(span=12, adjust=False).mean()
+  exp2 = df['close'].ewm(span=26, adjust=False).mean()
+  dif = exp1 - exp2
+  dem = dif.ewm(span=9, adjust=False).mean()
+  osc = (dif - dem) * 2.0
+  # 設定 26 日前為 NaN
+  df['dif'] = np.where(df.index < 25, np.nan, dif)
+  df['dem'] = np.where(df.index < 25, np.nan, dem)
+  df['osc'] = np.where(df.index < 25, np.nan, osc)
 
   # 1. 截至昨日之 5 日與 20 日均量 (單位：股數)
   df['vol_ma5_prior'] = df['Trading_Volume'].shift(1).rolling(5, min_periods=1).mean()
@@ -475,12 +496,21 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   # -----------------------------------------------------------------------------
   # 1. ATR 14日平均真實波幅 (全向量化，瞬間完成)
   # -----------------------------------------------------------------------------
+  """
   high_low = df['max'] - df['min']
   high_close_prev = (df['max'] - df['close'].shift(1)).abs()
   low_close_prev = (df['min'] - df['close'].shift(1)).abs()
   tr = np.maximum(high_low, np.maximum(high_close_prev, low_close_prev))
   df['atr14'] = tr.ewm(span=14, adjust=False).mean()
   df['atr14_pct'] = (df['atr14'] / df['close']) * 100.0  # ATR 波動度 %
+  """
+  # 14日 ATR (未滿 14 天設為 NaN)
+  tr = np.maximum(
+      high_low, np.maximum((df['max'] - df['close'].shift(1)).abs(), (df['min'] - df['close'].shift(1)).abs())
+  )
+  atr14 = tr.ewm(span=14, adjust=False).mean()
+  df['atr14'] = np.where(df.index < 13, np.nan, atr14)
+  df['atr14_pct'] = (df['atr14'] / df['close']) * 100.0
 
   # -----------------------------------------------------------------------------
   # 2. 布林通道擠壓度 (Bollinger Bandwidth %，全向量化)
