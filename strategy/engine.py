@@ -191,7 +191,8 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
     # 防呆：避免成交筆數為 0 導致除以零
     turnover_safe = df['Trading_turnover'].replace(0, np.nan)
     df['shares_per_trans'] = (df['Trading_Volume'] / 1000) / turnover_safe
-    df['shares_per_trans'] = df['shares_per_trans'].fillna(0)
+    # ❌ 刪除：df['shares_per_trans'] = df['shares_per_trans'].fillna(0)
+    # 🟢 保持 NaN 自然傳遞，資料缺失時 Fail-Closed 否決
 
   # =========================================================================
   # 6. 指數移動平均線計算 (EMA5, EMA10, EMA20, EMA60, EMA120, EMA240)
@@ -316,8 +317,11 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   body = (df['close'] - df['open']).abs()
   upper_shadow = df['max'] - df[['open', 'close']].max(axis=1)
 
-  df['body_ratio'] = ((body / high_low_range) * 100.0).fillna(0.0)
-  df['upper_shadow_ratio'] = ((upper_shadow / high_low_range) * 100.0).fillna(0.0)
+  #df['body_ratio'] = ((body / high_low_range) * 100.0).fillna(0.0)
+  #df['upper_shadow_ratio'] = ((upper_shadow / high_low_range) * 100.0).fillna(0.0)
+
+  df['body_ratio'] = ((body / high_low_range) * 100.0)
+  df['upper_shadow_ratio'] = ((upper_shadow / high_low_range) * 100.0)
   df['is_red_k'] = df['close'] >= df['open']
   
   # (4) 成交量能與金額擴充
@@ -345,13 +349,13 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   # 1. 三大法人 (流量)：先補 0.0 再計算近 5 日滾動累計 (單位: 股)
   if "Foreign_Investor" in df.columns:
     df["foreign_5d_shares_sum"] = (
-      df["Foreign_Investor"].fillna(0.0).rolling(5, min_periods=1).sum()
+      df["Foreign_Investor"].fillna(0.0).rolling(5, min_periods=5).sum()
     )
     df["trust_5d_shares_sum"] = (
-      df["Investment_Trust"].fillna(0.0).rolling(5, min_periods=1).sum()
+      df["Investment_Trust"].fillna(0.0).rolling(5, min_periods=5).sum()
     )
     df["major_5d_shares_sum"] = (
-      df["major_net"].fillna(0.0).rolling(5, min_periods=1).sum()
+      df["major_net"].fillna(0.0).rolling(5, min_periods=5).sum()
     )
 
   # =========================================================================
@@ -473,8 +477,8 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   df['osc'] = np.where(df.index < 25, np.nan, osc)
 
   # 1. 截至昨日之 5 日與 20 日均量 (單位：股數)
-  df['vol_ma5_prior'] = df['Trading_Volume'].shift(1).rolling(5, min_periods=1).mean()
-  df['vol_ma20_prior'] = df['Trading_Volume'].shift(1).rolling(20, min_periods=1).mean()
+  df['vol_ma5_prior'] = df['Trading_Volume'].shift(1).rolling(5, min_periods=5).mean()
+  df['vol_ma20_prior'] = df['Trading_Volume'].shift(1).rolling(20, min_periods=20).mean()
 
   # 2. 截至昨日 5 日 20 日均量線之 OLS 斜率
   df['vol_ma5_slope_prior'] = df['vol_ma5_prior'].rolling(window=5, min_periods=5).apply(_calc_slope_5, raw=False)
@@ -552,7 +556,6 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
           print(f"\n📌 異常發生日: {target_date} (視窗內共 {len(window_df)} 天資料)：")
           print(window_df.to_string(index=False))
   """
-
    
   df['vol_zscore'] = (
       df['Trading_Volume'] - vol_mean20
