@@ -259,7 +259,7 @@ def st_qiantang_f1_spt_growth_1210_5(
     track_label = '未劃分軌道'
 
     vol_lots_0 = vol_0 / 1000.0
-    major_ratio_0 = (major_net_0 / vol_0) if vol_lots_0 > 0 else 0.0
+    major_ratio_0 = (major_net_0 / vol_0) if vol_0 > 0 else 0.0
 
     if is_track_a:
       # 【Track A：強勢高位軌 (距 52W 高點 >= -15.0%)】
@@ -268,7 +268,7 @@ def st_qiantang_f1_spt_growth_1210_5(
       cond_ta_atr = atr14_0 >= 2.1
       cond_ta_ma60_bias = ma60_bias_0 >= 4.0
       # 主力鎖碼純度：主力買超占比 >= 1.5% 或 主力買超 >= 0 張
-      cond_ta_major_buy = (major_ratio_0 >= 0.015) or (major_net_0 > 0)
+      cond_ta_major_buy = (major_ratio_0 >= 0.000015) or (major_net_0 > 0)
       # 趨勢右側發散：輕鬆線 OLS 斜率 >= +0.01
       cond_ta_slope = easy_slope_0 >= 0.01
 
@@ -289,7 +289,7 @@ def st_qiantang_f1_spt_growth_1210_5(
       cond_tb_ma60_bias = ma60_bias_0 >= 2.0
       cond_tb_ma60_deduct = ma60_deduct_0 > 0.0
       # 主力規模解偏：主力買超占比 >= 1.5% 或 主力買超 > 0 股
-      cond_tb_major_buy = (major_ratio_0 >= 0.015) or (major_net_0 > 0)
+      cond_tb_major_buy = (major_ratio_0 >= 0.000015) or (major_net_0 > 0)
       # 低位沉澱底座：打底天數 >= 30 天 且 輕鬆線 OLS 斜率 >= +0.01
       cond_tb_base_days = base_days_0 >= 30
       cond_tb_slope = easy_slope_0 >= 0.01
@@ -414,7 +414,7 @@ def st_qiantang_f1_spt_growth_1210_5(
       # 通道 2 (delay_days = 1, Track A T-1 右側強勢攻擊 + 外資門檻微調)
       # -----------------------------------------------------------------
       cond_t1_low_hold = (l_t >= l_tb * 0.98) and (c_t >= e_t)
-      cond_t1_chip = (major_net_t > 0) or (
+      cond_t1_chip = (major_net_t > 50.0) or (
           foreign_net_t >= -1500.0 * 1000
       )  # 微調：外資買超 >= -1500 張 * 1000 股
       cond_t1_risk = (
