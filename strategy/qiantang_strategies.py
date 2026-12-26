@@ -5077,10 +5077,12 @@ def st_qiantang_f1_spt_growth_20261202_1(
         else:
             # 第二軌 (低位轉折): 打底>=30天 + 週轉率<=15% + 爆量>=1.5x + 輕鬆線斜率>=0.02
             cond_t2_base = (consolidation_days_tbase >= 30)
-            cond_t2_turnover = (turnover_rate_tbase is None) or (turnover_rate_tbase <= 15.0)
+            #cond_t2_turnover = (turnover_rate_tbase is None) or (turnover_rate_tbase <= 15.0)
             cond_t2_boost = (vol_boost_ratio >= 1.5)
             cond_t2_slope = (easy_slope_tbase >= 0.02)
-            is_track_pass = cond_t2_base and cond_t2_turnover and cond_t2_boost and cond_t2_slope
+            #is_track_pass = cond_t2_base and cond_t2_turnover and cond_t2_boost and cond_t2_slope
+            is_track_pass = cond_t2_base and cond_t2_boost and cond_t2_slope
+            
             track_label = "第二軌 (低位打底轉折)"
 
         tbase_hit = base_f1_hit and is_track_pass
