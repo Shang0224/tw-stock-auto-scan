@@ -199,6 +199,7 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   # 7. 長線回測新增評估指標 (全數附加於原始程式後方)
   # =========================================================================
   # (1) 輕鬆線動能：乖離率(%) 與 5日 OLS 斜率
+  
   df['easy_line_bias'] = (
       (df['close'] - df['easy_line']) / df['easy_line']
   ) * 100
@@ -210,19 +211,32 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
     res = linregress(x, series.values)
     return res.slope
 
+  """
   df['easy_line_slope'] = (
       df['easy_line']
       .rolling(window=5, min_periods=5)
       .apply(_calc_slope_5, raw=False)
   )
+  """
+
+  # (1) 輕鬆線動能：乖離率(%) 與 5日 OLS 斜率正規化(%/日)
+  raw_easy_slope = (
+      df['easy_line']
+      .rolling(window=5, min_periods=5)
+      .apply(_calc_slope_5, raw=False)
+  )
+  df['easy_line_slope_raw'] = raw_easy_slope  # 保留金額斜率備查
+  df['easy_line_slope'] = (
+      raw_easy_slope / df['easy_line']
+  ) * 100.0  # 正規化為 %/日
 
   # (2) 簡單移動平均線 (SMA: MA5, MA10, MA20, MA60, MA120, MA240)
-  df['MA5'] = df['close'].rolling(window=5, min_periods=1).mean()
-  df['MA10'] = df['close'].rolling(window=10, min_periods=1).mean()
-  df['MA20'] = df['close'].rolling(window=20, min_periods=1).mean()
-  df['MA60'] = df['close'].rolling(window=60, min_periods=1).mean()
-  df['MA120'] = df['close'].rolling(window=120, min_periods=1).mean()
-  df['MA240'] = df['close'].rolling(window=240, min_periods=1).mean()
+  df['MA5'] = df['close'].rolling(window=5, min_periods=5).mean()
+  df['MA10'] = df['close'].rolling(window=10, min_periods=10).mean()
+  df['MA20'] = df['close'].rolling(window=20, min_periods=20).mean()
+  df['MA60'] = df['close'].rolling(window=60, min_periods=60).mean()
+  df['MA120'] = df['close'].rolling(window=120, min_periods=120).mean()
+  df['MA240'] = df['close'].rolling(window=240, min_periods=240).mean()
 
   # 季線與年線乖離率 (%)
   df['ma60_bias'] = ((df['close'] - df['MA60']) / df['MA60']) * 100
@@ -284,8 +298,8 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   df['amount_100m'] = df['trading_amount'] / 100000000.0
 
   # (5) 長線 52 週 (240日) 位階與打底沉澱天數
-  df['high_52w'] = df['max'].rolling(window=240, min_periods=30).max()
-  df['low_52w'] = df['min'].rolling(window=240, min_periods=30).min()
+  df['high_52w'] = df['max'].rolling(window=240, min_periods=240).max()
+  df['low_52w'] = df['min'].rolling(window=240, min_periods=240).min()
   df['dist_to_52w_high_pct'] = (
       (df['close'] - df['high_52w']) / df['high_52w']
   ) * 100
