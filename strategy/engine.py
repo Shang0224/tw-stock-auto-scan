@@ -148,8 +148,8 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   df['easy_sell'] = price_weighted.ewm(span=24, adjust=False).mean()
 
   # (3) 輕鬆線 (easy_line): 主趨勢濾網線 - 收盤價 12/6 二次平滑 (Double EMA)
-  ema_12 = df['close'].ewm(span=12, adjust=False).mean()
-  df['easy_line'] = ema_12.ewm(span=6, adjust=False).mean()
+  ema_12 = df['close'].ewm(span=12, adjust=False, min_periods=12).mean()
+  df['easy_line'] = ema_12.ewm(span=6, adjust=False, min_periods=6).mean()
 
   # =========================================================================
   # 2. 9日 KD 指標計算 (使用 FinMind 專用欄位：min / max)
@@ -172,8 +172,8 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   rsv = (df['close'] - low_min) / denom * 100.0  # 保持 NaN，不使用 fillna(50)
 
   # 3. 符合台股標準 KD 遞迴算式 (1/3 平滑, adjust=False)
-  df['K'] = rsv.ewm(com=2, adjust=False).mean()
-  df['D'] = df['K'].ewm(com=2, adjust=False).mean()    
+  df['K'] = rsv.ewm(com=2, adjust=False, min_periods=3).mean()
+  df['D'] = df['K'].ewm(com=2, adjust=False, min_periods=3).mean()    
 
   # =========================================================================
   # 4. 第二類策略專用：20日均量與成交金額防線 (使用 FinMind 的 Trading_Volume)
@@ -197,12 +197,12 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   # =========================================================================
   # 6. 指數移動平均線計算 (EMA5, EMA10, EMA20, EMA60, EMA120, EMA240)
   # =========================================================================
-  df['EMA5'] = df['close'].ewm(span=5, adjust=False).mean()
-  df['EMA10'] = df['close'].ewm(span=10, adjust=False).mean()
-  df['EMA20'] = df['close'].ewm(span=20, adjust=False).mean()
-  df['EMA60'] = df['close'].ewm(span=60, adjust=False).mean()
-  df['EMA120'] = df['close'].ewm(span=120, adjust=False).mean()
-  df['EMA240'] = df['close'].ewm(span=240, adjust=False).mean()
+  df['EMA5'] = df['close'].ewm(span=5, adjust=False, min_periods=5).mean()
+  df['EMA10'] = df['close'].ewm(span=10, adjust=False, min_periods=10).mean()
+  df['EMA20'] = df['close'].ewm(span=20, adjust=False, min_periods=20).mean()
+  df['EMA60'] = df['close'].ewm(span=60, adjust=False, min_periods=60).mean()
+  df['EMA120'] = df['close'].ewm(span=120, adjust=False, min_periods=120).mean()
+  df['EMA240'] = df['close'].ewm(span=240, adjust=False, min_periods=240).mean()
 
   # =========================================================================
   # 7. 長線回測新增評估指標 (全數附加於原始程式後方)
@@ -466,15 +466,11 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   """
 
   # 3. MACD 指標 (26日暖機期前傳回 NaN)
-  exp1 = df['close'].ewm(span=12, adjust=False).mean()
-  exp2 = df['close'].ewm(span=26, adjust=False).mean()
-  dif = exp1 - exp2
-  dem = dif.ewm(span=9, adjust=False).mean()
-  osc = (dif - dem) * 2.0
-  # 設定 26 日前為 NaN
-  df['dif'] = np.where(df.index < 25, np.nan, dif)
-  df['dem'] = np.where(df.index < 25, np.nan, dem)
-  df['osc'] = np.where(df.index < 25, np.nan, osc)
+  exp1 = df['close'].ewm(span=12, adjust=False, min_periods=26).mean()
+  exp2 = df['close'].ewm(span=26, adjust=False, min_periods=26).mean()
+  df['dif'] = exp1 - exp2
+  df['dem'] = df['dif'].ewm(span=9, adjust=False, min_periods=9).mean()
+  df['osc'] = (df['dif'] - df['dem']) * 2.0
 
   # 1. 截至昨日之 5 日與 20 日均量 (單位：股數)
   df['vol_ma5_prior'] = df['Trading_Volume'].shift(1).rolling(5, min_periods=5).mean()
@@ -508,12 +504,14 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   df['atr14'] = tr.ewm(span=14, adjust=False).mean()
   df['atr14_pct'] = (df['atr14'] / df['close']) * 100.0  # ATR 波動度 %
   """
-  # 14日 ATR (未滿 14 天設為 NaN)
   tr = np.maximum(
-      high_low, np.maximum((df['max'] - df['close'].shift(1)).abs(), (df['min'] - df['close'].shift(1)).abs())
+      high_low,
+      np.maximum(
+          (df['max'] - df['close'].shift(1)).abs(),
+          (df['min'] - df['close'].shift(1)).abs(),
+      ),
   )
-  atr14 = tr.ewm(span=14, adjust=False).mean()
-  df['atr14'] = np.where(df.index < 13, np.nan, atr14)
+  df['atr14'] = tr.ewm(span=14, adjust=False, min_periods=14).mean()
   df['atr14_pct'] = (df['atr14'] / df['close']) * 100.0
 
   # -----------------------------------------------------------------------------
