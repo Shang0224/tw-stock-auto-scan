@@ -237,7 +237,7 @@ def st_qiantang_f1_spt_growth_1210_5(
     cond_excl_high_deduct = (
         (ma240_deduct_0 > 40.0)
         and (ma60_bias_0 > 15.0)
-        and (major_net_0 < 500.0)
+        and (major_net_0 < 500.0 * 1000) #大於500張 * 1000股
     )
     if cond_excl_high_deduct:
       return False, {}
@@ -259,7 +259,7 @@ def st_qiantang_f1_spt_growth_1210_5(
     track_label = '未劃分軌道'
 
     vol_lots_0 = vol_0 / 1000.0
-    major_ratio_0 = (major_net_0 / vol_lots_0) if vol_lots_0 > 0 else 0.0
+    major_ratio_0 = (major_net_0 / vol_0) if vol_lots_0 > 0 else 0.0
 
     if is_track_a:
       # 【Track A：強勢高位軌 (距 52W 高點 >= -15.0%)】
@@ -267,8 +267,8 @@ def st_qiantang_f1_spt_growth_1210_5(
 
       cond_ta_atr = atr14_0 >= 2.1
       cond_ta_ma60_bias = ma60_bias_0 >= 4.0
-      # 主力鎖碼純度：主力買超占比 >= 1.5% 或 主力買超 >= 200 張
-      cond_ta_major_buy = (major_ratio_0 >= 0.015) or (major_net_0 >= 200.0)
+      # 主力鎖碼純度：主力買超占比 >= 1.5% 或 主力買超 >= 200 張 * 1000 股
+      cond_ta_major_buy = (major_ratio_0 >= 0.015) or (major_net_0 >= 200.0 * 1000)
       # 趨勢右側發散：輕鬆線 OLS 斜率 >= +0.01
       cond_ta_slope = easy_slope_0 >= 0.01
 
@@ -288,8 +288,8 @@ def st_qiantang_f1_spt_growth_1210_5(
       cond_tb_ma240 = ma240_bias_0 >= -10.0
       cond_tb_ma60_bias = ma60_bias_0 >= 2.0
       cond_tb_ma60_deduct = ma60_deduct_0 > 0.0
-      # 主力規模解偏：主力買超占比 >= 1.5% 或 主力買超 >= 200 張
-      cond_tb_major_buy = (major_ratio_0 >= 0.015) or (major_net_0 >= 200.0)
+      # 主力規模解偏：主力買超占比 >= 1.5% 或 主力買超 >= 200 張 * 1000 股
+      cond_tb_major_buy = (major_ratio_0 >= 0.015) or (major_net_0 >= 200.0 * 1000)
       # 低位沉澱底座：打底天數 >= 30 天 且 輕鬆線 OLS 斜率 >= +0.01
       cond_tb_base_days = base_days_0 >= 30
       cond_tb_slope = easy_slope_0 >= 0.01
@@ -414,9 +414,9 @@ def st_qiantang_f1_spt_growth_1210_5(
       # 通道 2 (delay_days = 1, Track A T-1 右側強勢攻擊 + 外資門檻微調)
       # -----------------------------------------------------------------
       cond_t1_low_hold = (l_t >= l_tb * 0.98) and (c_t >= e_t)
-      cond_t1_chip = (major_net_t >= 50.0) or (
-          foreign_net_t >= -1500.0
-      )  # 微調：外資買超 >= -1500 張
+      cond_t1_chip = (major_net_t >= 50.0 * 1000) or (
+          foreign_net_t >= -1500.0 * 1000
+      )  # 微調：外資買超 >= -1500 張 * 1000 股
       cond_t1_risk = (
           (atr14_t <= 3.8)
           and (ma60_bias_t <= 18.0)
@@ -448,7 +448,7 @@ def st_qiantang_f1_spt_growth_1210_5(
 
       cond_t2_risk = (
           (dist_52w_t >= -10.0)
-          and (foreign_net_t >= -50.0)
+          and (foreign_net_t >= -50.0 * 1000) #-50 張 * 1000 股
           and (margin_diff_t <= 0.0)  # 融資當日增減 <= 0 張 (散戶沉澱)
           and (ma240_deduct_t <= 70.0)  # 微調：新增年線扣抵位置 <= 70.0%
       )
@@ -480,8 +480,8 @@ def st_qiantang_f1_spt_growth_1210_5(
       cum_ret = (c_t - c_tb) / c_tb if c_tb > 0 else -999.0
       cond_t3_base = (cum_ret >= 0.0) and (c_t >= e_t)
 
-      cond_t3_track_b_filter = (foreign_net_t <= 1000.0) and (
-          short_ratio_t <= 15.0  # 微調：新增券資比 <= 15.0%
+      cond_t3_track_b_filter = (foreign_net_t <= 1000.0 * 1000) #1000 張 * 1000 股
+          and (short_ratio_t <= 15.0  # 微調：新增券資比 <= 15.0%
       )
 
       confirm_pass = cond_t3_base and cond_t3_track_b_filter
