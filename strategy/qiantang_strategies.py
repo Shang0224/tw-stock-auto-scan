@@ -374,7 +374,7 @@ def st_qiantang_f1_spt_growth_1210_5(
     l_tb = base_metrics['min']
 
     # 建倉當日籌碼與技術欄位存取 (確定英文 Key 直接索引，無 .get()/fallback)
-    foreign_net_t = float(T_today['Foreign_Investor']) / 1000.0  # 轉為張數
+    foreign_net_t = float(T_today['Foreign_Investor']) # 單位為股數
     major_net_t = float(T_today['major_net'])  # 原生為張數
     margin_diff_t = float(T_today['margin_diff_shares'])  # 原生為張數
     ma60_bias_t = float(T_today['ma60_bias'])
