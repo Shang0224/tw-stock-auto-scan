@@ -38,11 +38,11 @@ FINMIND_SPECS = {
     "Trading_turnover": ("成交筆數", 0),
     
     # --- 當日三大法人買賣超 (原生 API 股數/張數) ---
-    "Foreign_Investor": ("外資買超(張)", 0),
-    "Investment_Trust": ("投信買超(張)", 0),
-    "Dealer_self": ("自營商買超(張)", 0),
-    "Foreign_Dealer_Self": ("外資自營商買超(張)", 0),
-    "Dealer_Hedging": ("自營商避險買超(張)", 0),
+    "Foreign_Investor": ("外資買超(股)", 0),
+    "Investment_Trust": ("投信買超(股)", 0),
+    "Dealer_self": ("自營商買超(股)", 0),
+    "Foreign_Dealer_Self": ("外資自營商買超(股)", 0),
+    "Dealer_Hedging": ("自營商避險買超(股)", 0),
     
     # --- 當日信用交易餘額 (原生 API 張數) ---
     "MarginPurchaseTodayBalance": ("融資餘額(張)", 0),
