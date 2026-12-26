@@ -481,8 +481,8 @@ def st_qiantang_f1_spt_growth_1210_5(
       cond_t3_base = (cum_ret >= 0.0) and (c_t >= e_t)
 
       cond_t3_track_b_filter = (foreign_net_t <= 1000.0 * 1000) #1000 張 * 1000 股
-          and (short_ratio_t <= 15.0  # 微調：新增券資比 <= 15.0%
-      )
+          and (short_ratio_t <= 15.0)  # 微調：新增券資比 <= 15.0%
+      
 
       confirm_pass = cond_t3_base and cond_t3_track_b_filter
       channel_label = (
