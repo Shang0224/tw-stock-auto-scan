@@ -498,10 +498,23 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   # -----------------------------------------------------------------------------
   # 4. 當日 VWAP (成交量加權平均價，全向量化)
   # -----------------------------------------------------------------------------
+  """
   typical_price = (df['close'] + df['max'] + df['min']) / 3.0
   df['vwap'] = (
       typical_price * df['Trading_Volume']
   ).cumsum() / df['Trading_Volume'].cumsum()
+  df['vwap_bias'] = (
+      (df['close'] - df['vwap']) / df['vwap']
+  ) * 100.0  # VWAP 乖離率 %
+  """
+  # -----------------------------------------------------------------------------
+  # 4. 20日滾動 VWAP (依據指標 v2 規範修正)
+  # -----------------------------------------------------------------------------
+  typical_price = (df['close'] + df['max'] + df['min']) / 3.0
+  tp_vol = typical_price * df['Trading_Volume']
+  df['vwap'] = (
+      tp_vol.rolling(20).sum() / df['Trading_Volume'].rolling(20).sum()
+  )
   df['vwap_bias'] = (
       (df['close'] - df['vwap']) / df['vwap']
   ) * 100.0  # VWAP 乖離率 %
