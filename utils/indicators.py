@@ -43,6 +43,7 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
     df["volume_20_ma"] = df["Trading_Volume"].rolling(20).mean()
 
     # 每筆成交股數 (Trading_Volume / Trading_turnover)
+    """
     if "Trading_turnover" in df.columns:
         turnover_safe = df["Trading_turnover"].replace(0, np.nan)
         df["shares_per_trans"] = (df["Trading_Volume"] / turnover_safe).fillna(
@@ -50,6 +51,14 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
         )
     else:
         df["shares_per_trans"] = 0.0
+    """
+
+    # 每筆成交張數 SPT (Trading_Volume / 1000 / Trading_turnover)
+    if "Trading_turnover" in df.columns:
+        turnover_safe = df["Trading_turnover"].replace(0, np.nan)
+        df["shares_per_trans"] = (df["Trading_Volume"] / 1000.0) / turnover_safe
+    else:
+        df["shares_per_trans"] = np.nan
 
     # 成交金額
     df["trading_amount"] = df["close"] * df["Trading_Volume"]
