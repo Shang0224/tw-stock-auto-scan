@@ -35,7 +35,7 @@ FINMIND_SPECS = {
     "change_pct": ("當日漲跌幅(%)", 2),
     "Trading_Volume": ("成交股數", 0),
     "Trading_money": ("成交金額", 0),
-    "Trading_turnover": ("週轉率(%)", 2),
+    "Trading_turnover": ("成交筆數", 0),
     
     # --- 當日三大法人買賣超 (原生 API 股數/張數) ---
     "Foreign_Investor": ("外資買超(張)", 0),
