@@ -381,28 +381,25 @@ def _preprocess_technical_indicators(df_single: pd.DataFrame) -> pd.DataFrame:
   # 【階段 2】數據連續性與平滑處理 (前向填補 ffill + 當日增減計算)
   # 目的：還原真實持倉存量，避免單日 API 漏抓造成 diff() 算式產生虛假暴增/暴跌
   # -------------------------------------------------------------------------
-  # 1. 融資餘額：先用前一天餘額補齊單日缺漏 (ffill)，若最開頭完全沒資料才補 0.0
-  df["MarginPurchaseTodayBalance"] = (
-      df["MarginPurchaseTodayBalance"].ffill().fillna(0.0)
-  )
-
+  # 1. 融資餘額：先用前一天餘額補齊單日缺漏 (ffill)，若最開頭完全沒資料才補 0.0    
+  df["MarginPurchaseTodayBalance"] = (df["MarginPurchaseTodayBalance"].ffill().fillna(0.0))  
+  #df["MarginPurchaseTodayBalance"] = df["MarginPurchaseTodayBalance"].ffill() #融資餘額不補0
+    
   # 2. 融券餘額：作法同上，確保時間序列平滑連續
-  df["ShortSaleTodayBalance"] = (
-      df["ShortSaleTodayBalance"].ffill().fillna(0.0)
-  )
+  df["ShortSaleTodayBalance"] = (df["ShortSaleTodayBalance"].ffill().fillna(0.0))
+  #df["ShortSaleTodayBalance"] = df["ShortSaleTodayBalance"].ffill() #融券餘額不補0
 
   # 3. 融資/融券限額：進行前向填補 (ffill)，防止中途交易日限額短暫變成 NaN
   df["MarginPurchaseLimit"] = df["MarginPurchaseLimit"].ffill()
   df["ShortSaleLimit"] = df["ShortSaleLimit"].ffill()
 
   # 4. 計算融資當日增減張數 (今日餘額 - 昨日餘額)
-  df["margin_diff_shares"] = (
-      df["MarginPurchaseTodayBalance"].diff().fillna(0.0)
-  )
-
+  df["margin_diff_shares"] = (df["MarginPurchaseTodayBalance"].diff().fillna(0.0))
+  #df["margin_diff_shares"] = df["MarginPurchaseTodayBalance"].diff()
+    
   # 5. 計算融券當日增減張數 (今日餘額 - 昨日餘額)
   df["short_diff_shares"] = df["ShortSaleTodayBalance"].diff().fillna(0.0)
-
+  #df["short_diff_shares"] = df["ShortSaleTodayBalance"].diff()
 
   # -------------------------------------------------------------------------
   # 【階段 3】全向量化計算 3 大自適應衍生指標 (採用 np.where 三相邏輯)
