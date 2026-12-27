@@ -466,11 +466,31 @@ def st_qiantang_f1_spt_growth_1210_5(
       cond_t3_base = (cum_ret >= 0.0) and (c_t >= e_t)
 
       taiex_ema60_slope_t = float(market_info['taiex_EMA60_slope'])
-      cond_t3_track_a_filter = (
-          taiex_ema60_slope_t <= 45.0
-      )  # 僅大盤斜率防線，無成交量上限
+      cond_t3_track_a_filter = (taiex_ema60_slope_t <= 45.0)  # 僅大盤斜率防線，無成交量上限
 
-      confirm_pass = cond_t3_base and cond_t3_track_a_filter
+      # AD3-BEST 三條（2026-12-27 候選，待管線驗證）
+      # 1. Tbase 季線乖離 >= 10%
+      cond_ad3_ma60 = base_metrics['ma60_bias'] >= 10.0
+      # 2. 確認窗主力或投信累計占量 > 0
+      win = df_single.iloc[-4:]  # Tbase ~ Tentry 共 4 日
+      win_vol = float(win['Trading_Volume'].sum())
+      cond_ad3_chip = (
+          float(win['major_net'].sum()) > 0
+          or float(win['Investment_Trust'].sum()) > 0
+      ) if win_vol > 0 else False
+
+      # 3. Tentry 收盤高於輕鬆線 >= 1%
+      cond_ad3_easy = c_t >= e_t * 1.01
+
+      confirm_pass = (
+          cond_t3_base
+          and cond_t3_track_a_filter
+          and cond_ad3_ma60
+          and cond_ad3_chip
+          and cond_ad3_easy
+      )
+    
+      #confirm_pass = cond_t3_base and cond_t3_track_a_filter
       channel_label = 'Track A (T-3 延伸洗盤 + 大盤過熱防線過關)'
 
     elif d_days == 3 and (not base_metrics['is_track_a']):
