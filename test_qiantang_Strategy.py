@@ -22,7 +22,7 @@ from strategy.config import BUY_PARAM_PROFILES
 
 from utils.analytics import PULLBACK_LIMIT_PCT
 
-USE_TENTRY_AS_METRIC_BASE = True #輸出指標是否為Tentry當日的指標
+USE_TENTRY_AS_METRIC_BASE = False #輸出指標是否為Tentry當日的指標
 
 # 2. 匯入 7 大多方選股策略與優化策略
 from strategy.qiantang_strategies import (
