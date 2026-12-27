@@ -40,6 +40,8 @@
 """
 import math
 import sys
+import pandas as pd
+
 from strategy.qiantang_strategies import make_info, check_market_risk, DEBUG_VERBOSE
 
 # ================= 參數區（權重/門檻集中於此） =================
