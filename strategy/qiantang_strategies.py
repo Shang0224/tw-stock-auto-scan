@@ -291,7 +291,7 @@ def st_qiantang_f1_spt_growth_1210_5(
       # 主力買超 > 0（本土法人未倒貨）
       cond_tb_major_buy = major_net_0 > 0
       # 低位沉澱底座：打底天數 >= 30 天 且 輕鬆線 OLS 斜率 >= +0.01
-      cond_tb_base_days = base_days_0 >= 30
+      cond_tb_base_days = base_days_0 >= 15 # 30 改15
       cond_tb_slope = easy_slope_0 >= 0.01
 
       track_pass = (
