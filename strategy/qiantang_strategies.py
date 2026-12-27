@@ -397,6 +397,7 @@ def st_qiantang_f1_spt_growth_1210_5(
       cond_t0_major = base_metrics['major_net'] > 0.0
       cond_t0_base = cond_t0_body and cond_t0_shadow and cond_t0_major
 
+      """
       cond_t0_risk = (
           (foreign_net_t <= 1500.0 * 1000) #1500張 * 1000股
           and (margin_diff_t >= -100.0)
@@ -404,6 +405,14 @@ def st_qiantang_f1_spt_growth_1210_5(
           and (ma60_bias_t >= 6.0)
           and (ma60_bias_t <= 35.0)  # 微調：季線乖離率 <= 35.0%
       )
+      """
+      cond_t0_risk = (
+          (foreign_net_t <= 1500.0 * 1000) #1500張 * 1000股
+          and (margin_diff_t >= -100.0)
+          and (margin_diff_t <= 300.0)  # 退回 1210_4：融資增減上限 300 張
+          and (ma60_bias_t >= 6.0)
+      # 拿掉季線乖離 <=35%（退回 1210_4）
+)
       confirm_pass = cond_t0_base and cond_t0_risk
       channel_label = (
           'Track A (T0 當日極強鎖碼卡位 + 季線/融資雙風控過關)'
