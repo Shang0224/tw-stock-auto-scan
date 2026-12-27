@@ -119,6 +119,7 @@ def fetch_and_process_market_data(
   df["taiex_EMA240"] = df["taiex_close"].ewm(span=240, adjust=False).mean()
 
   df["taiex_EMA60_slope"] = df["taiex_EMA60"].diff(5)
+  df["taiex_EMA60_slope_pct"] = df["taiex_EMA60"].diff(5) / df["taiex_EMA60"] * 100.0  # %/5日
 
   # =========================================================================
   # 🌟 2. 長線回測新增大盤指標 (全數附加於原始 EMA 計算後方)
@@ -186,6 +187,7 @@ def build_market_dict(df_market_processed: pd.DataFrame) -> dict:
     "taiex_close",                # 大盤收盤價
     "taiex_change_pct",           # 大盤當日漲跌幅 (%)
     "taiex_EMA60_slope",          # 大盤 EMA60 季線斜率 (5日差值/OLS)
+    "taiex_EMA60_slope_pct",      # 大盤 EMA60 季線斜率 (%/5日)
     "taiex_ema60_bias_pct",       # 大盤 EMA60 季線乖離率 (%)
       
     "taiex_EMA20",                # 大盤 EMA20 指數平滑均線
