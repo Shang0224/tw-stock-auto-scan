@@ -427,9 +427,9 @@ def st_qiantang_f1_spt_growth_1210_5(
           foreign_net_t >= -1500.0 * 1000
       )  # 微調：外資買超 >= -1500 張 * 1000 股
       cond_t1_risk = (
-          (atr14_t <= 5.0)  #3.8%放寬至5.0%
-          and (ma60_bias_t <= 25.0)
-          and (upper_shadow_t <= 35.0) #18.0%放寬至25%
+          (atr14_t <= 3.8)
+          and (ma60_bias_t <= 18.0) 
+          and (upper_shadow_t <= 35.0) 
       )
       cond_t1_deduct_filter = ma240_deduct_t <= 50.0
 
@@ -516,7 +516,7 @@ def st_qiantang_f1_spt_growth_1210_5(
       
       cond_t3_track_b_filter = (
           (foreign_net_t <= 1000.0 * 1000)  # 1000 張 * 1000 股
-          and (short_ratio_t <= 25.0)  # 微調：新增券資比 <= 15.0% 放寬至 25%
+          and (short_ratio_t <= 15.0) 
       )
         
       confirm_pass = cond_t3_base and cond_t3_track_b_filter
