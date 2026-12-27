@@ -468,9 +468,8 @@ def st_qiantang_f1_spt_growth_1210_5(
       #taiex_ema60_slope_t = float(market_info['taiex_EMA60_slope'])
       #cond_t3_track_a_filter = (taiex_ema60_slope_t <= 45.0)  # 僅大盤斜率防線，無成交量上限
       taiex_ema60_slope_pct_t = float(market_info['taiex_EMA60_slope_pct'])
-      cond_t3_track_a_filter = (taiex_ema60_slope_pct_t <= 0.20)  # %/5日，原 45 點
-      cond_t3_track_a_filter = True
-
+      cond_t3_track_a_filter = (taiex_ema60_slope_pct_t <= 0.40)  # 0.4 %/5日, 僅大盤斜率防線，無成交量上限
+      
       # AD3-BEST 三條（2026-12-27 候選，待管線驗證）
       # 1. Tbase 季線乖離 >= 10%
       cond_ad3_ma60 = base_metrics['ma60_bias'] >= 10.0
