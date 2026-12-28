@@ -42,8 +42,8 @@ import math
 import sys
 import pandas as pd
 
+from config import DEBUG_VERBOSE
 from strategy.qiantang_strategies import (
-    DEBUG_VERBOSE,
     check_market_risk,
     check_market_trend,
     make_info,
