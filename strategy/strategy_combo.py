@@ -1,4 +1,4 @@
-# strategy/strategy_combo_f1.py
+# strategy/strategy_combo.py
 """
 F1 組合母策略（1210_5 + 兩段式評分制），仿 F2 MID100 組合母策略寫法。
 
