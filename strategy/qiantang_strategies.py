@@ -174,8 +174,10 @@ def st_qiantang_f1_spt_growth_1210_5(
   # ---------------------------------------------------------------------
   # 買進日 Tentry 大盤月線過熱防線 (層級 1 / 條件 B)
   # ---------------------------------------------------------------------
+    
+  """
   if market_info and 'taiex_ma20_bias_pct' in market_info:
-    taiex_ma20_bias_today = float(market_info['taiex_ma20_bias_pct'])
+    taiex_ma20_bias_today = float(market_info['taiex_ma20_bias_pct'])    
     if taiex_ma20_bias_today > 2.0:
       if verbose:
         print(
@@ -183,7 +185,8 @@ def st_qiantang_f1_spt_growth_1210_5(
             f' ({taiex_ma20_bias_today:.2f}% > 2.0%) ➔ 一票否決阻斷選股。'
         )
       return False, {}
-
+  """
+    
   # =========================================================================
   # 內部私有輔助函式：專責純數據計算 Tb 發動日起漲訊號與三前置防線 (層級 2 & 層級
   # 3)
