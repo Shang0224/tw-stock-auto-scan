@@ -256,6 +256,9 @@ def st_score_twostage_track_f1(
             return v
 
         for d in SCORE_DELAYS:
+          
+            if d == 2 and feats1["距52週高點"] <= -15: continue #低軌的delay_days 2直接跳過
+              
             tb = df_single.iloc[-(1 + d)]          # Tbase 點火日
             tb_prev = df_single.iloc[-(2 + d)]
             today = df_single.iloc[-1]             # Tentry 進場日
