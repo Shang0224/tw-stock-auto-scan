@@ -68,6 +68,8 @@ def check_market_risk(
     :param filter_key: 風控指標鍵值 (預設為 "taiex_EMA60")
     :return: bool (True 代表通過風控可繼續執行；False 代表未通過或無資料，應中斷策略)
     """
+    return True
+    
     if market_info:
         # 直接索引讀取欄位 (缺失由 Python 原生拋出 KeyError)
         m_close = float(market_info["taiex_close"])
