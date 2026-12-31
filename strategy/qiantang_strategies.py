@@ -495,12 +495,15 @@ def st_qiantang_f1_spt_growth_1210_5(
       # 3. Tentry 收盤高於輕鬆線 >= 1%
       cond_ad3_easy = c_t >= e_t * 1.01
 
+      cond_ad3_d = float(df_single.iloc[-1]['D']) <= 80
+
       confirm_pass = (
           cond_t3_base
           and cond_t3_track_a_filter
           and cond_ad3_ma60
           and cond_ad3_chip
           and cond_ad3_easy
+          and cond_ad3_d
       )
     
       #confirm_pass = cond_t3_base and cond_t3_track_a_filter
