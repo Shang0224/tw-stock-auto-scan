@@ -255,10 +255,7 @@ def st_score_twostage_track_f1(
             v = float(row[col])
             return v
 
-        for d in SCORE_DELAYS:
-          
-            if d == 2 and feats1["距52週高點"] <= -15: continue #低軌的delay_days 2直接跳過
-              
+        for d in SCORE_DELAYS:          
             tb = df_single.iloc[-(1 + d)]          # Tbase 點火日
             tb_prev = df_single.iloc[-(2 + d)]
             today = df_single.iloc[-1]             # Tentry 進場日
@@ -341,6 +338,9 @@ def st_score_twostage_track_f1(
             spec2 = _SCORE_PARAMS[f"stage2_d{d}"]
             s2 = _score_apply(feats2, spec2)
             track = "B" if feats1["距52週高點"] <= -15 else "A"
+
+            if track == "B" and d == 2: continue  # 新增：低位軌跳過 d2
+          
             if s2 < SCORE_THR_TRACK[d][track]:
                 continue
 
