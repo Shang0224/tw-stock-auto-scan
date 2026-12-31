@@ -203,3 +203,163 @@ def st_score_twostage_f1(
         return False, {}
     except (KeyError, ValueError, TypeError, IndexError):
         return False, {}  # fail-closed：欄位缺失或異常不出訊號
+
+
+# -*- coding: utf-8 -*-
+"""
+兩段式評分制「共用權重＋分門檻」版 — 貼上片段（2026-12-31）
+================================================================
+貼上位置：整段複製，貼到 strategy/strategy_score_twostage.py 檔案最下方
+  （現行 st_score_twostage_f1 函數之後）。不要貼權重表，本片段共用該檔
+  已有的 _SCORE_PARAMS、_score_apply、SCORE_DELAYS、make_info、
+  check_market_risk / check_market_trend / DEBUG_VERBOSE。
+前提：該檔 SCORE_DELAYS 須為 (2, 3)（分門檻只有 d2/d3 兩組值；
+  若 SCORE_DELAYS 含 1，本函數會 KeyError 被攔截回傳無訊號）。
+註冊 import 改法（test_qiantang_Strategy.py）：
+  原：from strategy.strategy_score_twostage import st_score_twostage_f1
+  改：from strategy.strategy_score_twostage import st_score_twostage_f1, st_score_twostage_track_f1
+  TEST_QIANTANG_STRATEGY 清單直接加 st_score_twostage_track_f1。
+差異：權重共用不變，第二段門檻分軌——A軌（距52週高點>-15%）取池內
+  前10%收緊、B軌（<=-15%）取前30%放寬。門檻來源：訓練期2015-2019
+  候選池分位數（A軌池296筆、B軌池264筆）。
+預期（副本近似樣本外首發）：118->109筆，Cat1 69.5%->73.4%、
+  Cat3 16.9%->12.8%。管線對照現行首發132筆 Cat1 60.6%/Cat3 27.3%，
+  不成立就退回（刪掉本片段即可）。
+"""
+
+# 第二段分軌門檻（訓練期2015-19候選池分位：A前10%、B前30%）
+SCORE_THR_TRACK = {
+    2: {"A": 0.47287369368409815, "B": 0.46158118615290006},
+    3: {"A": 0.48952461643463097, "B": 0.4664237428814924},
+}
+
+
+def st_score_twostage_track_f1(
+    df_single: pd.DataFrame,
+    profile: dict = None,
+    verbose: bool = DEBUG_VERBOSE,
+    market_info: dict = None,
+) -> tuple[bool, dict]:
+    """兩段式評分制：點火 -> Tbase 評分候選 -> delay 確認窗評分 -> 進場。"""
+    func_name = sys._getframe().f_code.co_name
+    try:
+        if not check_market_risk(
+            market_info, check_market_trend, func_name,
+            verbose=verbose, filter_key="taiex_EMA60",
+        ):
+            return False, {}
+        if len(df_single) < 63:
+            return False, {}
+
+        def num(row, col):
+            v = float(row[col])
+            return v
+
+        for d in SCORE_DELAYS:
+            tb = df_single.iloc[-(1 + d)]          # Tbase 點火日
+            tb_prev = df_single.iloc[-(2 + d)]
+            today = df_single.iloc[-1]             # Tentry 進場日
+
+            # --- 基礎版三條件點火 ---
+            close_0 = num(tb, "close")
+            if not (close_0 > num(tb, "easy_line")):
+                continue
+            spt_0 = num(tb, "shares_per_trans")
+            spt_prev = num(tb_prev, "shares_per_trans")
+            spt_prev2 = num(df_single.iloc[-(3 + d)], "shares_per_trans")
+            if not (spt_0 > spt_prev > spt_prev2):  # SPT 連續 2 日遞增
+                continue
+            vol_0_lots = num(tb, "Trading_Volume") / 1000.0
+            if vol_0_lots < 500.0:
+                continue
+
+            # --- 第一段特徵（Tbase） ---
+            vol_ma20_lots = num(tb, "vol_ma20_prior") / 1000.0
+            mi = market_info or {}
+            feats1 = {
+                "大盤EMA60乖離": mi.get("taiex_ema60_bias_pct"),
+                "大盤斜率%/5日": mi.get("taiex_EMA60_slope_pct"),
+                "大盤月線乖離": mi.get("taiex_ma20_bias_pct"),
+                "實體K": num(tb, "body_ratio"),
+                "上影線": num(tb, "upper_shadow_ratio"),
+                "紅K": num(tb, "is_red_k"),
+                "K值": num(tb, "K"),
+                "距52週高點": num(tb, "dist_to_52w_high_pct"),
+                "logSPT": math.log1p(max(spt_0, 0.0)),
+                "量比20": vol_0_lots / vol_ma20_lots if vol_ma20_lots > 0 else None,
+                "輕鬆線乖離": num(tb, "easy_line_bias"),
+                "輕鬆線斜率": num(tb, "easy_line_slope"),
+                "季線乖離": num(tb, "ma60_bias"),
+                "季線斜率": num(tb, "ma60_slope"),
+                "季線扣抵": num(tb, "ma60_deduct_bias"),
+                "年線乖離": num(tb, "ma240_bias"),
+                "年線斜率": num(tb, "ma240_slope"),
+                "年線扣抵": num(tb, "ma240_deduct_bias"),
+                "均線多頭": num(tb, "is_bull_alignment"),
+                "均線糾結": num(tb, "ma_tangle_ratio"),
+                "外資占量%": num(tb, "Foreign_Investor") / 1000.0 / vol_0_lots * 100,
+                "主力占量%": num(tb, "major_net") / 1000.0 / vol_0_lots * 100,
+                "投信占量%": num(tb, "Investment_Trust") / 1000.0 / vol_0_lots * 100,
+                "外資5日占量%": num(tb, "foreign_5d_shares_sum") / 1000.0 / (vol_ma20_lots * 5) * 100 if vol_ma20_lots > 0 else None,
+                "主力5日占量%": num(tb, "major_5d_shares_sum") / 1000.0 / (vol_ma20_lots * 5) * 100 if vol_ma20_lots > 0 else None,
+                "融資增減占量%": num(tb, "margin_diff_shares") / vol_0_lots * 100,
+                "融資使用率": num(tb, "margin_usage_pct"),
+                "券資比": num(tb, "margin_short_ratio"),
+                "ATR%": num(tb, "atr14_pct"),
+                "布林寬度": num(tb, "bb_bandwidth"),
+                "爆量Z": num(tb, "vol_zscore"),
+                "VWAP乖離": num(tb, "vwap_bias"),
+            }
+            if any(v is not None and isinstance(v, float) and math.isnan(v)
+                   for k, v in feats1.items() if not k.startswith("大盤")):
+                continue  # fail-closed：個股特徵缺值不出訊號
+            s1 = _score_apply(feats1, _SCORE_PARAMS["stage1"])
+            if s1 < _SCORE_PARAMS["stage1"]["thr_pool_top10"]:
+                continue
+
+            # --- 確認窗特徵（Tbase+1 .. Tentry） ---
+            win = df_single.iloc[-d:] if d > 0 else df_single.iloc[0:0]
+            rets = [(num(r, "close") / close_0 - 1) * 100 for _, r in win.iterrows()]
+            lows = [(num(r, "min") / close_0 - 1) * 100 for _, r in win.iterrows()]
+            win_ret, win_low = rets[-1], min(lows)
+            up_days = float(sum(1 for i, r in enumerate(rets)
+                                if r > (rets[i - 1] if i else 0.0)))
+            feats2 = {
+                "win_ret": win_ret,
+                "win_low": win_low,
+                "path": win_ret - rets[0],
+                "rebound": win_ret - win_low,
+                "up_days": up_days,
+                "ret_d3": rets[-1] - rets[-2] if d >= 2 else win_ret,
+                "s1": s1,
+                "trackB": 1.0 if feats1["距52週高點"] <= -15 else 0.0,
+                "foreign_ratio": feats1["外資占量%"],
+            }
+            spec2 = _SCORE_PARAMS[f"stage2_d{d}"]
+            s2 = _score_apply(feats2, spec2)
+            track = "B" if feats1["距52週高點"] <= -15 else "A"
+            if s2 < SCORE_THR_TRACK[d][track]:
+                continue
+
+            close_buy = num(today, "close")
+            stop_loss_price = round(close_buy * 0.90, 2)
+            channel = f"Score-TwoStage-{track}軌 (T-{d} 評分確認 s1={s1:.3f} s2={s2:.3f})"
+            tbase_date = str(tb["date"]) if "date" in df_single.columns else str(tb["日期"])
+            today_date = str(today["date"]) if "date" in df_single.columns else str(today["日期"])
+            if verbose:
+                print(f"🔔 [{func_name}] Tb={tbase_date} -> T={today_date} {channel}")
+            info = make_info(
+                strategy_name=func_name,
+                position="10% (標準倉位)",
+                stop_loss=f"{stop_loss_price:.2f} 元 (-10.0% 移動硬停損)",
+                advice=(f"兩段式評分制通過 ({channel})，{tbase_date} 點火、"
+                        f"{today_date} (delay_days={d}) 確認進場。"),
+                doc_ref="F1_兩段式評分制分門檻_20261231",
+                delay_days=d,
+                通關軌道=channel,
+                **{f"Tbase+{d}觀察期報酬": f"{win_ret:.2f}%"},
+            )
+            return True, info
+        return False, {}
+    except (KeyError, ValueError, TypeError, IndexError):
+        return False, {}  # fail-closed：欄位缺失或異常不出訊號
