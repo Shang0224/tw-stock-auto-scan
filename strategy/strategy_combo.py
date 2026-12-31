@@ -19,7 +19,10 @@ import pandas as pd
 
 from strategy.config import DEBUG_VERBOSE
 from strategy.qiantang_strategies import make_info, st_qiantang_f1_spt_growth_1210_5
-from strategy.strategy_score_twostage import st_score_twostage_f1
+from strategy.strategy_score_twostage import (
+     st_score_twostage_f1, 
+     st_score_twostage_track_f1,
+)
 
 # ================= 參數區（建議部位%） =================
 POSITION_S_PCT = 15   # 交集：重倉主攻
@@ -64,7 +67,8 @@ def st_combo_f1(
     sub_results = {}
     sub_functions = [
         ("1210_5", st_qiantang_f1_spt_growth_1210_5),
-        ("score", st_score_twostage_f1),
+        ("score", st_score_twostage_track_f1),
+        #("score", st_score_twostage_f1),
     ]
 
     for key, fn in sub_functions:
