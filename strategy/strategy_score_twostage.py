@@ -339,7 +339,7 @@ def st_score_twostage_track_f1(
             s2 = _score_apply(feats2, spec2)
             track = "B" if feats1["距52週高點"] <= -15 else "A"
 
-            if track == "B" and d == 2: continue  # 新增：低位軌跳過 d2
+            #if track == "B" and d == 2: continue  # 新增：低位軌跳過 d2
           
             if s2 < SCORE_THR_TRACK[d][track]:
                 continue
