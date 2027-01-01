@@ -10355,11 +10355,11 @@ def st_qiantang_f2_volume_breakout_20261130_v3(
       ma240_slope_c = float(row_target["ma240_slope"])
 
       cond_t1_slope = easy_slope_c >= 0.055 #0.03
-      #cond_t1_kbar = (body_ratio_c >= 50.0) and (upper_shadow_c <= 25.0)
-      cond_t1_kbar = (body_ratio_c >= 11.0) and (upper_shadow_c <= 25.0)
+      cond_t1_kbar = (body_ratio_c >= 50.0) and (upper_shadow_c <= 25.0)
       cond_t1_macd = macd_osc_c >= 0.15
       cond_t1_vol_slope = vol_slope5_c >= -6.0
-      cond_t1_vwap = vwap_bias_c <= 55.0
+      #cond_t1_vwap = vwap_bias_c <= 55.0
+      cond_t1_vwap = vwap_bias_c <= 11.0
       #cond_t1_ma240_slope = ma240_slope_c >= 0.025
       cond_t1_ma240_slope = ma240_slope_c >= 0.045
       cond_t1_chip = main_5d_shares >= 0.0
