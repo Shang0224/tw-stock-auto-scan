@@ -8959,9 +8959,9 @@ def st_qiantang_f2_volume_breakout_20261130_v7(
             cond_t1_mkt = (taiex_ema60_bias_pct >= 2.0)
             cond_t1_margin = (margin_usage_pct <= 20.0) or (margin_usage_pct == 0.0)
             cond_t1_major = (major_5d_shares_sum >= 0.0)
-            cond_t1_ma60_slope = (ma60_slope >= 0.00)
+            cond_t1_ma60_slope = (ma60_slope >= 0.007) #cond_t1_ma60_slope = (ma60_slope >= 0.00)
             cond_t1_vol_slope = (vol_ma5_slope_prior_pct >= -3.0)
-            cond_t1_ma240_slope = (ma240_slope >= 0.025)
+            cond_t1_ma240_slope = (ma240_slope >= 0.045) #cond_t1_ma240_slope = (ma240_slope >= 0.025)
             cond_t1_macd = (macd_osc >= 0.15)
 
             track_pass = (
@@ -8987,11 +8987,12 @@ def st_qiantang_f2_volume_breakout_20261130_v7(
             margin_balance_lots = float(T_break["MarginPurchaseTodayBalance"])
             foreign_5d_shares_sum = float(T_break["foreign_5d_shares_sum"]) / 1000.0
 
-            channel_a = (easy_slope_b >= 0.50)
-            channel_b = (ma60_slope >= 0.00) and (ma60_deduct_bias >= 10.0) and (margin_balance_lots <= 50000.0)
+            channel_a = (easy_slope_b >= 0.55)  #channel_a = (easy_slope_b >= 0.50)
+            channel_b = (ma60_slope >= 0.007) and (ma60_deduct_bias >= 10.0) and (margin_balance_lots <= 50000.0)
+            #channel_b = (ma60_slope >= 0.00) and (ma60_deduct_bias >= 10.0) and (margin_balance_lots <= 50000.0)
 
             cond_t2_base_days = (consolidation_days >= 30.0)
-            cond_t2_ma60_slope = (ma60_slope >= -0.05)
+            cond_t2_ma60_slope = (ma60_slope >= -0.06) #cond_t2_ma60_slope = (ma60_slope >= -0.05)
             cond_t2_macd = (macd_osc >= -0.10)
             cond_t2_chip = (major_5d_shares_sum > 0.0) and (foreign_5d_shares_sum > 0.0)
             cond_t2_margin = (margin_usage_pct <= 20.0) or (margin_usage_pct == 0.0)
@@ -9274,11 +9275,13 @@ def st_qiantang_f2_volume_breakout_20261130_v6(
             vol_slope5_c = float(row_target["vol_ma5_slope_prior_pct"])
             vwap_bias_c = float(row_target["vwap_bias"])
 
-            cond_t1_slope = easy_slope_c >= 0.03
+            #cond_t1_slope = easy_slope_c >= 0.03
+            cond_t1_slope = easy_slope_c >= 0.055
             cond_t1_kbar = (body_ratio_c >= 50.0) and (upper_shadow_c <= 25.0)
             cond_t1_macd = macd_osc_c >= 0.15
             cond_t1_vol_slope = vol_slope5_c >= -6.0
-            cond_t1_vwap = vwap_bias_c <= 55.0
+            #cond_t1_vwap = vwap_bias_c <= 55.0
+            cond_t1_vwap = vwap_bias_c <= 11.0
             cond_t1_chip = (main_5d_shares >= 0.0) and (foreign_5d_shares > 0.0)
             cond_t1_margin = (margin_usage_c <= 20.0) or (margin_usage_c == 0.0)
 
@@ -9301,7 +9304,8 @@ def st_qiantang_f2_volume_breakout_20261130_v6(
             macd_osc_c = float(row_target["osc"])
 
             cond_t2_base_days = consolidation_days >= 30.0  # 打底沉澱天數 >= 30 天
-            cond_t2_ma60_slope = ma60_slope_c >= -0.05  # 季線斜率過濾急墜
+            #cond_t2_ma60_slope = ma60_slope_c >= -0.05  # 季線斜率過濾急墜
+            cond_t2_ma60_slope = ma60_slope_c >= -0.06  # 季線斜率過濾急墜
             cond_t2_macd = macd_osc_c >= -0.10  # MACD 柱狀體過濾下沉
             cond_t2_chip = (
                 (main_5d_shares > 0.0) and (foreign_5d_shares > 0.0)
@@ -9311,8 +9315,8 @@ def st_qiantang_f2_volume_breakout_20261130_v6(
             )  # 融資使用率 <= 20%
 
             # 🌟 獨家精準滅陷雙通道：通道A (OLS斜率>=0.50) OR 通道B (季線止跌 + 扣抵>=10% + 融資餘額<=50,000張)
-            cond_t2_precision = (easy_slope_c >= 0.50) or (
-                (ma60_slope_c >= 0.0)
+            cond_t2_precision = (easy_slope_c >= 0.55) or ( #(easy_slope_c >= 0.50) or (
+                (ma60_slope_c >= 0.007) #(ma60_slope_c >= 0.0)
                 and (ma60_deduct_c >= 10.0)
                 and (margin_balance_lots <= 50000.0)
             )
@@ -9616,15 +9620,19 @@ def st_qiantang_f2_volume_breakout_20261130_v5(
             vwap_bias_c = float(row_target["vwap_bias"])
             ma240_slope_c = float(row_target["ma240_slope"])
 
-            cond_t1_slope = easy_slope_c >= 0.03  # 輕鬆線斜率強勢過關
+            #cond_t1_slope = easy_slope_c >= 0.03  # 輕鬆線斜率強勢過關
+            cond_t1_slope = easy_slope_c >= 0.055  # 輕鬆線斜率強勢過關
+            
             cond_t1_kbar = (body_ratio_c >= 50.0) and (
                 upper_shadow_c <= 25.0
             )  # 實體 K 棒 >= 50%，上影線 <= 25%
             cond_t1_macd = macd_osc_c >= 0.15  # MACD 柱狀體 >= 0.15
             cond_t1_vol_slope = vol_slope5_c >= -6.0  # 均量斜率防禦
-            cond_t1_vwap = vwap_bias_c <= 55.0  # VWAP 乖離率防爆
+            #cond_t1_vwap = vwap_bias_c <= 55.0  # VWAP 乖離率防爆
+            cond_t1_vwap = vwap_bias_c <= 11.0  # VWAP 乖離率防爆
             cond_t1_ma240_slope = (
-                ma240_slope_c >= 0.025
+                ma240_slope_c >= 0.045
+                #ma240_slope_c >= 0.025
             )  # 年線斜率實質升速，洗掉假過高 Cat3
             cond_t1_chip = main_5d_shares >= 0.0  # 主力近 5 日買超 >= 0 張，阻絕對倒
             # 信用雙重放行防線：使用率 <= 30.0% 或張數 <= 20,000 張 (成功救回玉晶光 14,333 張/57.4% 暴漲 +441%)
@@ -9658,7 +9666,8 @@ def st_qiantang_f2_volume_breakout_20261130_v5(
                 ma60_bias_c >= 0.0
             )  # 條件 1：收復季線 MA60 (季線乖離率 >= 0.0%)，不在季線下方接刀
             cond_t2_ma60_slope = (
-                ma60_slope_c >= 0.0
+                ma60_slope_c >= 0.007
+                #ma60_slope_c >= 0.0
             )  # 條件 2：季線趨勢止跌走平或微幅向上 (MA60 斜率 >= 0.0)
             cond_t2_base_days = (
                 consolidation_days >= 30.0
@@ -9672,7 +9681,8 @@ def st_qiantang_f2_volume_breakout_20261130_v5(
                 (foreign_5d_shares > 0.0) or (main_5d_shares >= 0.0)
             )  # 條件 5：法人籌碼鎖碼確認 (外資近 5 日買超 > 0 或 主力近 5 日買超 >= 0 張)
             cond_t2_vwap = (
-                vwap_bias_c <= 50.0
+                vwap_bias_c <= 10.4
+                #vwap_bias_c <= 50.0
             )  # 條件 6：爆量天花板防線 (過濾拉高對倒與單日過熱假突破)
 
             is_track_pass = (
@@ -9991,15 +10001,18 @@ def st_qiantang_f2_volume_breakout_20261130_v4(
       vwap_bias_c = float(row_target["vwap_bias"])
       ma240_slope_c = float(row_target["ma240_slope"])
 
-      cond_t1_slope = easy_slope_c >= 0.03  # 輕鬆線斜率強勢過關
+      #cond_t1_slope = easy_slope_c >= 0.03  # 輕鬆線斜率強勢過關
+      cond_t1_slope = easy_slope_c >= 0.055  # 輕鬆線斜率強勢過關
       cond_t1_kbar = (body_ratio_c >= 50.0) and (
           upper_shadow_c <= 25.0
       )  # 實體 K 棒 >= 50%，上影線 <= 25%
       cond_t1_macd = macd_osc_c >= 0.15  # MACD 柱狀體 >= 0.15
       cond_t1_vol_slope = vol_slope5_c >= -6.0  # 均量斜率防禦
-      cond_t1_vwap = vwap_bias_c <= 55.0  # VWAP 乖離率防爆
+      #cond_t1_vwap = vwap_bias_c <= 55.0  # VWAP 乖離率防爆
+      cond_t1_vwap = vwap_bias_c <= 11.0  # VWAP 乖離率防爆
       cond_t1_ma240_slope = (
-          ma240_slope_c >= 0.025
+          ma240_slope_c >= 0.045
+          #ma240_slope_c >= 0.025
       )  # 年線斜率實質升速，洗掉 8 檔假過高 Cat3
       cond_t1_chip = main_5d_shares >= 0.0  # 主力近 5 日買超 >= 0 張，阻絕對倒
       # 信用雙重放行防線：使用率 <= 30.0% 或張數 <= 20,000 張 (成功救回玉晶光 14,333 張/57.4% 暴漲 +441%)
@@ -10033,8 +10046,10 @@ def st_qiantang_f2_volume_breakout_20261130_v4(
       cond_t2_ma240 = ma240_bias_c >= -18.0  # 年線乖離率 >= -18%
       cond_t2_vol_preheat = vol_ma20_slope_c >= -2.0  # 20日均量斜率未潰散
       cond_t2_macd = macd_osc_c >= 0.15  # 對齊起漲點動能 (柱狀體 >= 0.15)
-      cond_t2_easy_slope = easy_slope_c >= 0.020  # 輕鬆線斜率轉正上揚
-      cond_t2_ma60_slope = ma60_slope_c <= 0.12  # 季線未過度乖離
+      #cond_t2_easy_slope = easy_slope_c >= 0.020  # 輕鬆線斜率轉正上揚
+      cond_t2_easy_slope = easy_slope_c >= 0.040  # 輕鬆線斜率轉正上揚
+      #cond_t2_ma60_slope = ma60_slope_c <= 0.12  # 季線未過度乖離
+      cond_t2_ma60_slope = ma60_slope_c <= 0.16  # 季線未過度乖離
       # 籌碼輕度過濾：主力買超 > 0 且外資未大幅拋售 (> -200張)，100% 保留祥碩、矽力-KY 等 12 檔頂級飆股
       cond_t2_chip = (main_5d_shares > 0.0) and (foreign_5d_shares >= -200.0)
       # 信用風控放行：使用率 <= 30.0% 或張數 <= 15,000 張 (或無信用交易 0.0% 放行)
@@ -10339,12 +10354,14 @@ def st_qiantang_f2_volume_breakout_20261130_v3(
       vwap_bias_c = float(row_target["vwap_bias"])
       ma240_slope_c = float(row_target["ma240_slope"])
 
-      cond_t1_slope = easy_slope_c >= 0.03
-      cond_t1_kbar = (body_ratio_c >= 50.0) and (upper_shadow_c <= 25.0)
+      cond_t1_slope = easy_slope_c >= 0.055 #0.03
+      #cond_t1_kbar = (body_ratio_c >= 50.0) and (upper_shadow_c <= 25.0)
+      cond_t1_kbar = (body_ratio_c >= 11.0) and (upper_shadow_c <= 25.0)
       cond_t1_macd = macd_osc_c >= 0.15
       cond_t1_vol_slope = vol_slope5_c >= -6.0
       cond_t1_vwap = vwap_bias_c <= 55.0
-      cond_t1_ma240_slope = ma240_slope_c >= 0.025
+      #cond_t1_ma240_slope = ma240_slope_c >= 0.025
+      cond_t1_ma240_slope = ma240_slope_c >= 0.045
       cond_t1_chip = main_5d_shares >= 0.0
       cond_t1_margin = (margin_usage_c <= 35.0) or (margin_usage_c == 0.0)
 
@@ -10371,7 +10388,8 @@ def st_qiantang_f2_volume_breakout_20261130_v3(
       cond_t2_ma240 = ma240_bias_c >= -18.0
       cond_t2_vol_preheat = vol_ma20_slope_c >= -2.0
       cond_t2_macd = macd_osc_c >= 0.15
-      cond_t2_ma60_slope = ma60_slope_c >= -0.05
+      #cond_t2_ma60_slope = ma60_slope_c >= -0.05
+      cond_t2_ma60_slope = ma60_slope_c >= -0.06
       cond_t2_chip = (main_5d_shares > 0.0) and (foreign_5d_shares > 0.0)
       cond_t2_margin = (margin_usage_c <= 20.0) or (margin_usage_c == 0.0)
 
