@@ -194,11 +194,11 @@ TEST_QIANTANG_STRATEGY = [
 
 
     #F2出量上輕目前值得參考的策略
-    #$st_qiantang_f2_volume_breakout_MID100_2,
-    #$st_qiantang_f2_volume_breakout_20261130_v3,
-    #$st_qiantang_f2_volume_breakout_20261130_v5,
-    #$st_qiantang_f2_volume_breakout_20261130_v6,
-    #$st_qiantang_f2_volume_breakout_20261130_v7,
+    st_qiantang_f2_volume_breakout_MID100_2,
+    st_qiantang_f2_volume_breakout_20261130_v3,
+    st_qiantang_f2_volume_breakout_20261130_v5,
+    st_qiantang_f2_volume_breakout_20261130_v6,
+    st_qiantang_f2_volume_breakout_20261130_v7,
     #$st_qiantang_f2_volume_breakout_20260930,
     
     #%st_qiantang_f2_volume_breakout_1207_1, #從20260930重新優化, 不是從1207_1開始
