@@ -9276,7 +9276,7 @@ def st_qiantang_f2_volume_breakout_20261130_v6(
             vwap_bias_c = float(row_target["vwap_bias"])
 
             #cond_t1_slope = easy_slope_c >= 0.03
-            cond_t1_slope = easy_slope_c >= 0.055
+            cond_t1_slope = (easy_slope_c >= 0.055) and (easy_slope_c <= 0.35) #easy_slope_c >= 0.055
             cond_t1_kbar = (body_ratio_c >= 50.0) and (upper_shadow_c <= 25.0)
             cond_t1_macd = macd_osc_c >= 0.15
             cond_t1_vol_slope = vol_slope5_c >= -6.0
@@ -9621,7 +9621,7 @@ def st_qiantang_f2_volume_breakout_20261130_v5(
             ma240_slope_c = float(row_target["ma240_slope"])
 
             #cond_t1_slope = easy_slope_c >= 0.03  # 輕鬆線斜率強勢過關
-            cond_t1_slope = easy_slope_c >= 0.055  # 輕鬆線斜率強勢過關
+            cond_t1_slope = (easy_slope_c >= 0.055) and (easy_slope_c <= 0.35) #easy_slope_c >= 0.055  # 輕鬆線斜率強勢過關
             
             cond_t1_kbar = (body_ratio_c >= 50.0) and (
                 upper_shadow_c <= 25.0
@@ -10354,7 +10354,7 @@ def st_qiantang_f2_volume_breakout_20261130_v3(
       vwap_bias_c = float(row_target["vwap_bias"])
       ma240_slope_c = float(row_target["ma240_slope"])
 
-      cond_t1_slope = easy_slope_c >= 0.055 #0.03
+      cond_t1_slope = (easy_slope_c >= 0.055) and (easy_slope_c <= 0.35) #easy_slope_c >= 0.055 #0.03
       cond_t1_kbar = (body_ratio_c >= 50.0) and (upper_shadow_c <= 25.0)
       cond_t1_macd = macd_osc_c >= 0.15
       cond_t1_vol_slope = vol_slope5_c >= -6.0
