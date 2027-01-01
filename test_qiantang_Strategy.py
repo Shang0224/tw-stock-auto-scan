@@ -164,9 +164,9 @@ from utils import (
 
 TEST_QIANTANG_STRATEGY = [
     #F1策略
-    #st_score_twostage_track_f1,
-    #st_combo_f1,
-    #st_score_twostage_f1,
+    #$st_score_twostage_track_f1,
+    #$st_combo_f1,
+    #$st_score_twostage_f1,
     
     #st_qiantang_f1_spt_growth_1210_5,
     #st_qiantang_f1_spt_growth_1210_4,
@@ -193,13 +193,13 @@ TEST_QIANTANG_STRATEGY = [
     #st_qiantang_f1_spt_growth_20261121,
 
 
-    #出量上輕目前值得參考的策略
-    st_qiantang_f2_volume_breakout_MID100_2,
-    st_qiantang_f2_volume_breakout_20261130_v3,
-    st_qiantang_f2_volume_breakout_20261130_v5,
-    st_qiantang_f2_volume_breakout_20261130_v6,
-    st_qiantang_f2_volume_breakout_20261130_v7,
-    st_qiantang_f2_volume_breakout_20260930,
+    #F2出量上輕目前值得參考的策略
+    #$st_qiantang_f2_volume_breakout_MID100_2,
+    #$st_qiantang_f2_volume_breakout_20261130_v3,
+    #$st_qiantang_f2_volume_breakout_20261130_v5,
+    #$st_qiantang_f2_volume_breakout_20261130_v6,
+    #$st_qiantang_f2_volume_breakout_20261130_v7,
+    #$st_qiantang_f2_volume_breakout_20260930,
     
     #%st_qiantang_f2_volume_breakout_1207_1, #從20260930重新優化, 不是從1207_1開始
     #%st_qiantang_f2_volume_breakout_1208,
@@ -225,12 +225,17 @@ TEST_QIANTANG_STRATEGY = [
     #st_qiantang_f2_volume_breakout_20261130_v2,    
 
 
+    #F3洗盤後目前值得參考的策略
+    st_qiantang_f3_after_shakeout_mid100, #MID100專用策略
+    st_qiantang_f3_after_shakeout_20261001,
+    st_qiantang_f3_after_shakeout_1102_1, # MID100 TW50共同策略
+    st_qiantang_f3_after_shakeout_mid100_1108,
+
     
-    #st_qiantang_f3_after_shakeout,  # F3: 洗盤後    
-    #st_qiantang_f3_after_shakeout_mid100, #MID100專用策略
     #st_qiantang_f3_after_shakeout_TW50, #TW50專用策略
     #st_qiantang_f3_after_shakeout_ICDesign_1109, #ICDesign策略效果不佳, 暫停開發
-    
+
+    #st_qiantang_f3_after_shakeout,  # F3: 洗盤後    
     #st_qiantang_f3_after_shakeout_20261020_2,
     #st_qiantang_f3_after_shakeout_20261020_3,
     #st_qiantang_f3_after_shakeout_20261020_1,
@@ -255,10 +260,10 @@ TEST_QIANTANG_STRATEGY = [
     #$st_qiantang_f3_after_shakeout_mid100_1106,
     #st_qiantang_f3_after_shakeout_icdesign_1106,
 
-    #$st_qiantang_f3_after_shakeout_mid100_1108,
+
     #$st_qiantang_f3_after_shakeout_TW50_1106,
     
-    #$st_qiantang_f3_after_shakeout_1102_1, # MID100 TW50共同策略
+    
     #$st_qiantang_f3_after_shakeout_20261001_1_1_5,  ## TW50共同策略, 重新回到st_qiantang_f3_after_shakeout_20261001_1_1_2
     
     #$st_qiantang_f3_after_shakeout_20261023, #20261020_1（強勢高位+T+3） 與 1_1_5（黃金雙防線版） 融合版
