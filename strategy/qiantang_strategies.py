@@ -8490,13 +8490,13 @@ def st_qiantang_f2_volume_breakout_MID100_2(
     if v3_t1 and v6_t1:
       is_hit = True
       tier_label = "🔥 S級 (頂級共振)"
-      suggested_position = "15% (重倉主攻)"
+      suggested_position = "10% (標準倉位)"   # 原本 15% (重倉主攻)
       win_rate_str = (
           "廣義勝率 84.2% (Cat1+2) | Cat1飆股純度 52.6% | 飆陷比 5.00倍"
       )
       drawdown_str = "Cat3深跌陷阱率僅 10.5% (10年僅2檔陷阱)"
       advice_str = (
-          f"【🔥 S級極致信心】建議重倉配置 (15%)。觸發 V3 ∩ V6"
+          f"【🔥 S級極致信心】建議10% (標準倉位)。觸發 V3 ∩ V6"
           f" 第一軌同日共振！請設定 {stop_loss_price:.2f}元 (-10.0%)"
           " 硬停損單抱牢主升段。"
       )
@@ -8549,11 +8549,11 @@ def st_qiantang_f2_volume_breakout_MID100_2(
     elif v5_t2 or v3_t2:  # 原 B 級 ➔ 升格為 A 級
       is_hit = True
       tier_label = "🌟 A級 (卡位轉折)"
-      suggested_position = "10% (標準倉位)"
+      suggested_position = "5% (輕倉試探)"   # 原本 10% (標準倉位)
       win_rate_str = "廣義勝率 57.6% (Cat1+2) | 預期 MFE 均值 +38.18%"
       drawdown_str = "Cat3深跌陷阱率 36.4% | MAE 均值 -12.52%"
       advice_str = (
-          f"【🌟 A級卡位轉折】建議標準倉位 (10%)。觸發 V3或V5"
+          f"【🌟 A級卡位轉折】建議輕倉試探 (5%)。觸發 V3或V5"
           f" 第二軌打底轉折，請設定 {stop_loss_price:.2f}元 (-10.0%)"
           " 硬停損單卡位。"
       )
