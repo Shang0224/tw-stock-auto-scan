@@ -10885,6 +10885,10 @@ def st_qiantang_f3_after_shakeout_TW50(
     """
     func_name = sys._getframe().f_code.co_name
 
+    # 股票池檢查：非 TW50 直接結束
+    if 'TW50' not in str(df_single.iloc[-1]['category']):
+        return False, {}
+
     # 1. 獨立呼叫雙子策略進行訊號掃描
     hit_a, info_a = st_qiantang_f3_after_shakeout_1102_1(
         df_single=df_single,
@@ -11063,6 +11067,10 @@ SOP v2.0》
   """
   func_name = sys._getframe().f_code.co_name
   profile = profile or {}
+
+  # 股票池檢查：非 MID100 直接結束
+  if 'MID100' not in str(df_single.iloc[-1]['category']):
+      return False, {}
 
   # 1. 歷史 K 線筆數驗證
   min_required_len = 60 + delay_days
