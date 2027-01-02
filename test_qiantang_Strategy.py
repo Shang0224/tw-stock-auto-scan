@@ -226,11 +226,12 @@ TEST_QIANTANG_STRATEGY = [
 
 
     #F3洗盤後目前值得參考的策略
-    st_qiantang_f3_after_shakeout_mid100, #MID100專用策略
-    st_qiantang_f3_after_shakeout_mid100_1108,
+    #$st_qiantang_f3_after_shakeout_mid100, #MID100專用策略
+    #$st_qiantang_f3_after_shakeout_mid100_1108,
 
-    st_qiantang_f3_after_shakeout_1102_1, # MID100 TW50共同策略
-    
+    #$st_qiantang_f3_after_shakeout_1102_1, # MID100 TW50共同策略
+
+    st_qiantang_f3_after_shakeout_20261001_1_1_5,  ## TW50共同策略, 重新回到st_qiantang_f3_after_shakeout_20261001_1_1_2
     #$st_qiantang_f3_after_shakeout_TW50, #TW50專用策略
     #$st_qiantang_f3_after_shakeout_TW50_1106,
 
@@ -261,13 +262,7 @@ TEST_QIANTANG_STRATEGY = [
     #st_qiantang_f3_after_shakeout_1101,
     #$st_qiantang_f3_after_shakeout_mid100_1106,
     #st_qiantang_f3_after_shakeout_icdesign_1106,
-
-
-    
-    
-    
-    #$st_qiantang_f3_after_shakeout_20261001_1_1_5,  ## TW50共同策略, 重新回到st_qiantang_f3_after_shakeout_20261001_1_1_2
-    
+   
     #$st_qiantang_f3_after_shakeout_20261023, #20261020_1（強勢高位+T+3） 與 1_1_5（黃金雙防線版） 融合版
     #$st_qiantang_f3_after_shakeout_1029_1_1, #1029、1030、1101、1102系列最佳版本, 回測資料20261101_1857
     #$st_qiantang_f3_after_shakeout_1102, #1029、1030、1101、1102系列最佳版本, 回測資料20261101_1857
@@ -298,7 +293,7 @@ TEST_END_DATE = "2025-09-30"    # 測試結束日期 (YYYY-MM-DD) 2025-9-30   20
 """
 
 TEST_START_DATE = "2015-01-01"  # 測試起始日期 (YYYY-MM-DD) 預設 2015-01-01
-TEST_END_DATE = "2025-12-31"    # 測試結束日期 (YYYY-MM-DD) 2025-9-30   2019-12-31
+TEST_END_DATE = "2025-09-30"    # 測試結束日期 (YYYY-MM-DD) 2025-9-30   2019-12-31 2025-12-31
 
 
 DAYS_BEFORE = 400               # 歷史技術指標計算緩衝天數, 配合某些策略要T+N日, 故從365天向前增加至400
