@@ -11619,7 +11619,8 @@ def st_qiantang_f3_after_shakeout_mid100_1108(
     max_market_ma240_bias: float = (
         12.0  # 黃金風控三：大盤年線乖離率上限 (<= 12.0%)
     ),
-    min_exempt_ols_slope: float = 1.0,  # 飆股強勢 OLS 斜率豁免門檻 (>= 1.0)
+    #min_exempt_ols_slope: float = 1.0,  # 飆股強勢 OLS 斜率豁免門檻 (>= 1.0)
+    min_exempt_ols_slope: float = 0.20,  # 飆股強勢 OLS 斜率豁免門檻 (>= 0.20)
     market_info: dict = None,  # 當日大盤秒查資料字典
 ) -> tuple[bool, dict]:
   """===========================================================================
@@ -11827,7 +11828,8 @@ def st_qiantang_f3_after_shakeout_mid100_1108(
   # 3. MID100 特徵指標直接索引讀取
   close_t0 = bm['close_t0']
   vol_t0 = bm['vol_t0']
-  easy_slope = bm['easy_slope']
+  #easy_slope = bm['easy_slope']
+  easy_slope = float(row_t0['easy_line_slope'])
 
   ma240_bias = float(row_t0['ma240_bias'])
   ma240_deduct_bias = float(row_t0['ma240_deduct_bias'])
@@ -11866,9 +11868,15 @@ def st_qiantang_f3_after_shakeout_mid100_1108(
   # -------------------------------------------------------------------------
   market_ma240_bias = float(market_info['taiex_ma240_bias_pct'])
 
+  """
   cond7_ma240_bias_ok = (ma240_bias <= max_ma240_bias) or (
       easy_slope >= min_exempt_ols_slope
   )
+  """
+  cond7_ma240_bias_ok = (ma240_bias <= max_ma240_bias) or (
+      (easy_slope >= min_exempt_ols_slope) and (ma240_bias <= 40.0)
+  )
+
   cond9_market_ma240_ok = market_ma240_bias <= max_market_ma240_bias
   cond10_ma240_deduction_ok = ma240_deduct_bias <= max_ma240_deduction_pos
 
