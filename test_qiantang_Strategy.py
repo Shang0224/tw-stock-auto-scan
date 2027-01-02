@@ -226,10 +226,10 @@ TEST_QIANTANG_STRATEGY = [
 
 
     #F3洗盤後目前值得參考的策略
-    #$st_qiantang_f3_after_shakeout_mid100, #MID100專用策略
+    st_qiantang_f3_after_shakeout_mid100, #MID100專用策略
     #$st_qiantang_f3_after_shakeout_20261001,
     st_qiantang_f3_after_shakeout_1102_1, # MID100 TW50共同策略
-    #$st_qiantang_f3_after_shakeout_mid100_1108,
+    st_qiantang_f3_after_shakeout_mid100_1108,
 
     
     st_qiantang_f3_after_shakeout_TW50, #TW50專用策略
