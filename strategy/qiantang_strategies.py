@@ -8553,7 +8553,7 @@ def st_qiantang_f2_volume_breakout_MID100_2(
       win_rate_str = "定版期間無首發訊號，歷史樣本極少，機率不可靠"
       drawdown_str = "建議 -15.0% 硬停損，走勢參考報告第二軌路徑表"
       advice_str = (
-          f"【🔹 B級輕倉試探】建議建議放棄或輕倉試探 (5%)。觸發 V7"
+          f"【🔹 B級輕倉試探】建議放棄或輕倉試探 (5%)。觸發 V7"
           f" 第二軌護航觀察，請嚴格設定 {stop_loss_price:.2f}元 (-15.0%)"
           " 硬停損單防護。"
       )
