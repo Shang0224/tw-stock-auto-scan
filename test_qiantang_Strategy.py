@@ -226,15 +226,15 @@ TEST_QIANTANG_STRATEGY = [
 
 
     #F3洗盤後目前值得參考的策略
-    st_qiantang_f3_after_shakeout_mid100, #MID100專用策略
-    #$st_qiantang_f3_after_shakeout_20261001,
+    #$st_qiantang_f3_after_shakeout_mid100, #MID100專用策略
     st_qiantang_f3_after_shakeout_1102_1, # MID100 TW50共同策略
-    st_qiantang_f3_after_shakeout_mid100_1108,
+    #$st_qiantang_f3_after_shakeout_mid100_1108,
 
     
     st_qiantang_f3_after_shakeout_TW50, #TW50專用策略
     st_qiantang_f3_after_shakeout_TW50_1106,
-    
+
+    #$st_qiantang_f3_after_shakeout_20261001,
     #st_qiantang_f3_after_shakeout_ICDesign_1109, #ICDesign策略效果不佳, 暫停開發
 
     #st_qiantang_f3_after_shakeout,  # F3: 洗盤後    
@@ -320,7 +320,7 @@ EXPORT_CSV = True               # 是否輸出與上傳綜合儀表板 CSV 檔
 STOCK_MODE = "csv"
 
 #STOCK_INPUT = "data/TestData/qiantang_ICDesign_test.csv,data/TestData/qiantang_mid100_test.csv,data/TestData/qiantang_tw50_test.csv"
-STOCK_INPUT = "data/TestData/qiantang_ICDesign_hot.csv,data/TestData/qiantang_mid100_hot.csv,data/TestData/qiantang_tw50_hot.csv"
+#STOCK_INPUT = "data/TestData/qiantang_ICDesign_hot.csv,data/TestData/qiantang_mid100_hot.csv,data/TestData/qiantang_tw50_hot.csv"
 #STOCK_INPUT = "data/TestData/qiantang_mid100_test.csv"
 #STOCK_INPUT = "data/TestData/qiantang_mid100_hot.csv"
 #STOCK_INPUT = "data/TestData/MID100_43.csv"
@@ -328,7 +328,7 @@ STOCK_INPUT = "data/TestData/qiantang_ICDesign_hot.csv,data/TestData/qiantang_mi
 #STOCK_INPUT = os.getenv("STOCK_FILES", "data/MID100.csv")
 #STOCK_INPUT = "data/TestData/qiantang_mid100_hot.csv"
 #STOCK_INPUT = "data/ICDesignList.csv,data/MID100.csv,data/TW50.csv"
-#STOCK_INPUT = "data/TW50.csv"
+STOCK_INPUT = "data/TW50.csv"
 #STOCK_INPUT = "data/TestData/qiantang_tw50_test.csv"
 #STOCK_INPUT = "data/MID100.csv"
 #STOCK_INPUT = "data/ICDesignList.csv"
