@@ -8427,8 +8427,8 @@ def st_qiantang_f2_volume_breakout_MID100_2(
         else 0.0
     )
 
-  stop_loss_price = round(close_t0 * 0.90, 2)
-  stop_loss_str = f"{stop_loss_price:.2f} 元 (-10.0% 硬停損)"
+  stop_loss_price = round(close_t0 * 0.85, 2)   # 原本 0.90
+  stop_loss_str = f"{stop_loss_price:.2f} 元 (-15.0% 硬停損)"
 
   # 4. 共振決策樹 (對調 A/B 級評級)
   is_hit = False
@@ -8491,42 +8491,33 @@ def st_qiantang_f2_volume_breakout_MID100_2(
       is_hit = True
       tier_label = "🔥 S級 (頂級共振)"
       suggested_position = "10% (標準倉位)"   # 原本 15% (重倉主攻)
-      win_rate_str = (
-          "廣義勝率 84.2% (Cat1+2) | Cat1飆股純度 52.6% | 飆陷比 5.00倍"
-      )
-      drawdown_str = "Cat3深跌陷阱率僅 10.5% (10年僅2檔陷阱)"
+      win_rate_str = "廣義勝率 61.3% (Cat1+2) | 飆股 38.7% | 陷阱 25.8% | 飆陷比 1.50"
+      drawdown_str = "建議 -15.0% 硬停損，漲幅細節查定版報告"
       advice_str = (
-          f"【🔥 S級極致信心】建議10% (標準倉位)。觸發 V3 ∩ V6"
-          f" 第一軌同日共振！請設定 {stop_loss_price:.2f}元 (-10.0%)"
+          f"【🔥 S級頂級共振】建議10% (標準倉位)。觸發 V3 ∩ V6"
+          f" 第一軌同日共振！請設定 {stop_loss_price:.2f}元 (-15.0%)"
           " 硬停損單抱牢主升段。"
       )
     elif v6_t1:  # 原 B 級 ➔ 升格為 A 級
       is_hit = True
       tier_label = "⭐ A級 (動能主攻)"
       suggested_position = "10% (標準倉位)"
-      win_rate_str = (
-          "廣義勝率 52.2% (Cat1+2) | Cat1飆股純度 30.4% | MFE 均值 +122.31%"
-          " (含陽明 +1137.47%)"
-      )
-      drawdown_str = "Cat3深跌陷阱率 34.8% | MAE 均值 -10.00%"
+      win_rate_str = "廣義勝率 71.4% (Cat1+2) | 飆股 28.6% | 陷阱 0% | 飆陷比 — (7筆無陷阱，樣本小)"
+      drawdown_str = "建議 -15.0% 硬停損，漲幅細節查定版報告"
       advice_str = (
           f"【⭐ A級動能主攻】建議標準倉位 (10%)。觸發 V6"
-          f" 第一軌強爆量突破，請設定 {stop_loss_price:.2f}元 (-10.0%)"
+          f" 第一軌強爆量突破，請設定 {stop_loss_price:.2f}元 (-15.0%)"
           " 硬停損單卡位。"
       )
     elif v5_t1:  # 原 A 級 ➔ 降格為 B 級
       is_hit = True
       tier_label = "🔹 B級 (結構卡位)"
       suggested_position = "5% (輕倉試探)"
-      win_rate_str = (
-          "廣義勝率 50.0% (Cat1+2) | MFE 均值 +73.66% | 完整卡位玉晶光(+441.82%)"
-      )
-      drawdown_str = (
-          "Cat3深跌陷阱率 50.0% | MAE 均值 -12.58% | 建議掛緊 -10.0% 硬停損"
-      )
+      win_rate_str = "廣義勝率 85.7% (Cat1+2) | 飆股 42.9% | 陷阱 0% | 飆陷比 — (7筆無陷阱，樣本小)"
+      drawdown_str = "建議 -15.0% 硬停損，漲幅細節查定版報告"
       advice_str = (
           f"【🔹 B級輕倉試探】建議輕倉試探 (5%)。觸發 V5"
-          f" 第一軌卡位，請嚴格設定 {stop_loss_price:.2f}元 (-10.0%)"
+          f" 第一軌卡位，請嚴格設定 {stop_loss_price:.2f}元 (-15.0%)"
           " 硬停損單防護。"
       )
 
@@ -8537,39 +8528,33 @@ def st_qiantang_f2_volume_breakout_MID100_2(
       is_hit = True
       tier_label = "👑 S級 (帝王共振)"
       suggested_position = "15% (重倉主攻)"
-      win_rate_str = (
-          "廣義勝率 100.0% (完美的 0 陷阱) | 預期 MFE 均值 +146.46%"
-      )
-      drawdown_str = "Cat3深跌陷阱率 0.0% | 飆陷比 無限大"
+      win_rate_str = "廣義勝率 88.9% (Cat1+2) | 飆股 66.7% | 陷阱 11.1% | 飆陷比 6.00"
+      drawdown_str = "建議 -15.0% 硬停損，漲幅細節查定版報告"
       advice_str = (
           f"【👑 S級帝王共振】建議重倉配置 (15%)。觸發 V3 ∩ V7"
-          f" 第二軌共振！請設定 {stop_loss_price:.2f}元 (-10.0%)"
+          f" 第二軌共振！請設定 {stop_loss_price:.2f}元 (-15.0%)"
           " 硬停損單抱牢低位轉折。"
       )
     elif v5_t2 or v3_t2:  # 原 B 級 ➔ 升格為 A 級
       is_hit = True
       tier_label = "🌟 A級 (卡位轉折)"
       suggested_position = "5% (輕倉試探)"   # 原本 10% (標準倉位)
-      win_rate_str = "廣義勝率 57.6% (Cat1+2) | 預期 MFE 均值 +38.18%"
-      drawdown_str = "Cat3深跌陷阱率 36.4% | MAE 均值 -12.52%"
+      win_rate_str = "廣義勝率 60.4% (Cat1+2) | 飆股 18.8% | 陷阱 35.4% | 飆陷比 0.53"
+      drawdown_str = "建議 -15.0% 硬停損，漲幅細節查定版報告"
       advice_str = (
           f"【🌟 A級卡位轉折】建議輕倉試探 (5%)。觸發 V3或V5"
-          f" 第二軌打底轉折，請設定 {stop_loss_price:.2f}元 (-10.0%)"
+          f" 第二軌打底轉折，請設定 {stop_loss_price:.2f}元 (-15.0%)"
           " 硬停損單卡位。"
       )
     elif v7_t2:  # 原 A 級 ➔ 降格為 B 級
       is_hit = True
       tier_label = "🔹 B級 (護航觀察)"
-      suggested_position = "5% (輕倉試探)"
-      win_rate_str = (
-          "廣義勝率 57.1% (Cat1+2) | 預期 MFE 均值 +20.38% | Cat4 橫盤率 0.0%"
-      )
-      drawdown_str = (
-          "Cat3深跌陷阱率 42.9% | MAE 均值 -12.53% | 建議掛緊 -10.0% 硬停損"
-      )
+      suggested_position = "建議放棄或5% (輕倉試探)"
+      win_rate_str = "定版期間無首發訊號，歷史樣本極少，機率不可靠"
+      drawdown_str = "建議 -15.0% 硬停損，走勢參考報告第二軌路徑表"
       advice_str = (
-          f"【🔹 B級輕倉試探】建議輕倉試探 (5%)。觸發 V7"
-          f" 第二軌護航觀察，請嚴格設定 {stop_loss_price:.2f}元 (-10.0%)"
+          f"【🔹 B級輕倉試探】建議建議放棄或輕倉試探 (5%)。觸發 V7"
+          f" 第二軌護航觀察，請嚴格設定 {stop_loss_price:.2f}元 (-15.0%)"
           " 硬停損單防護。"
       )
 
