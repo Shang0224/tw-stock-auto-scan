@@ -12033,7 +12033,8 @@ def st_qiantang_f3_after_shakeout_TW50_1106(
     max_ma240_deduction_pos: float = 25.0, # 黃金風控一：年線扣抵位置上限 (<= 25.0%)
     max_ma240_bias: float = 25.0,         # 黃金風控二：個股年線乖離率上限 (<= 25.0%)
     max_market_ma240_bias: float = 12.0,  # 黃金風控三：大盤年線乖離率上限 (<= 12.0%)
-    min_exempt_ols_slope: float = 1.0,    # 飆股強勢 OLS 斜率豁免門檻 (>= 1.0)
+    min_exempt_ols_slope: float = 0.20,   # 飆股豁免斜率門檻 (>= 0.20%/日，讀引擎 easy_line_slope)
+    #min_exempt_ols_slope: float = 1.0,    # 飆股強勢 OLS 斜率豁免門檻 (>= 1.0)
     market_info: dict = None,             # 當日大盤秒查資料字典
 ) -> tuple[bool, dict]:
     """
@@ -12212,7 +12213,8 @@ def st_qiantang_f3_after_shakeout_TW50_1106(
     # 3. TW50 特徵指標直接索引讀取
     close_t0 = bm['close_t0']
     vol_t0 = bm['vol_t0']
-    easy_slope = bm['easy_slope']
+    #easy_slope = bm['easy_slope']
+    easy_slope = float(row_t0['easy_line_slope'])  # %/日，引擎欄位
 
     ma60_slope = float(row_t0['ma60_slope'])
     consolidation_days = int(row_t0['base_consolidation_days'])
@@ -12255,7 +12257,8 @@ def st_qiantang_f3_after_shakeout_TW50_1106(
     # 5. 大盤與全域黃金風控
     market_ma240_bias = float(market_info['taiex_ma240_bias_pct'])
 
-    cond7_ma240_bias_ok = (ma240_bias <= max_ma240_bias) or (easy_slope >= min_exempt_ols_slope)
+    #cond7_ma240_bias_ok = (ma240_bias <= max_ma240_bias) or (easy_slope >= min_exempt_ols_slope)
+    cond7_ma240_bias_ok = (ma240_bias <= max_ma240_bias) or ((easy_slope >= min_exempt_ols_slope) and (ma240_bias <= 40.0))
     cond9_market_ma240_ok = (market_ma240_bias <= max_market_ma240_bias)
     cond10_ma240_deduction_ok = (ma240_deduct_bias <= max_ma240_deduction_pos)
 
@@ -13090,7 +13093,8 @@ def st_qiantang_f3_after_shakeout_1102_1(
     max_market_ma240_bias: float = (
         12.0  # 黃金風控三：大盤年線乖離率上限 (<= 12.0%)
     ),
-    min_exempt_ols_slope: float = 1.0,  # 飆股強勢 OLS 斜率豁免門檻 (>= 1.0)
+    #min_exempt_ols_slope: float = 1.0,  # 飆股強勢 OLS 斜率豁免門檻 (>= 1.0)
+    min_exempt_ols_slope: float = 0.20,  # 飆股強勢 OLS 斜率豁免門檻 (>= 0.20)
     market_info: dict = None,  # 當日大盤秒查資料字典
 ) -> tuple[bool, dict]:
   """===========================================================================
@@ -13307,7 +13311,8 @@ def st_qiantang_f3_after_shakeout_1102_1(
   # 🌟【取消一切 Fallback】：直接讀取字典值，缺失即報 KeyError
   close_t0 = float(bm['close_t0'])
   vol_t0 = float(bm['vol_t0'])
-  easy_slope = float(bm['easy_slope'])
+  #easy_slope = float(bm['easy_slope'])
+  easy_slope = float(row_t0['easy_line_slope'])  # %/日，引擎欄位
   upper_shadow_pct = float(bm['upper_shadow_pct'])
   body_ratio_pct = float(bm['body_ratio_pct'])
 
@@ -13366,9 +13371,16 @@ def st_qiantang_f3_after_shakeout_1102_1(
   # 5. 大盤與三大黃金風控檢測 (直接中括號讀取 taiex_ma240_bias_pct，缺失即原生拋出 KeyError)
   market_ma240_bias = float(market_info['taiex_ma240_bias_pct'])
 
+  """
   cond7_ma240_bias_ok = (ma240_bias <= max_ma240_bias) or (
       easy_slope >= min_exempt_ols_slope
   )
+  """
+
+  cond7_ma240_bias_ok = (ma240_bias <= max_ma240_bias) or (
+      (easy_slope >= min_exempt_ols_slope) and (ma240_bias <= 40.0)
+  )
+
   cond9_market_ma240_ok = market_ma240_bias <= max_market_ma240_bias
   cond10_ma240_deduction_ok = ma240_deduct_bias <= max_ma240_deduction_pos
 
@@ -13895,7 +13907,8 @@ def st_qiantang_f3_after_shakeout_20261001_1_1_5(
     threshold_pct: float = -0.005,  # 🌟 右側 T+3 觀察期門檻：報酬率 >= -0.5% (-0.005)
     max_ma240_bias: float = 0.25,  # 個股年線乖離率上限 (25.0%)
     max_market_ma240_bias: float = 0.12,  # 大盤年線乖離率上限 (12.0%)
-    min_exempt_ols_slope: float = 1.0,  # 飆股強勢 OLS 斜率豁免門檻 (>= 1.0)
+    #min_exempt_ols_slope: float = 1.0,  # 飆股強勢 OLS 斜率豁免門檻 (>= 1.0)
+    min_exempt_ols_slope: float = 0.20,  # 飆股強勢 OLS 斜率豁免門檻 (>= 0.20)
     max_ma240_deduction_pos: float = 25.0,  # 🌟 【新增防線一】年線扣抵位置上限 (25.0%)
     market_info: dict = None,  # 當日大盤資料
 ) -> tuple[bool, dict]:
@@ -13997,7 +14010,10 @@ def st_qiantang_f3_after_shakeout_20261001_1_1_5(
         max_ma240_bias * 100.0 if max_ma240_bias <= 1.0 else max_ma240_bias
     )
     is_ma240_normal_ok = ma240_bias <= bias_threshold
-    is_ols_exempt_ok = easy_ols_slope >= min_exempt_ols_slope
+    
+    #is_ols_exempt_ok = easy_ols_slope >= min_exempt_ols_slope
+    is_ols_exempt_ok = (easy_ols_slope >= min_exempt_ols_slope) and (ma240_bias <= 40.0)
+      
     cond7_ma240_bias_ok = is_ma240_normal_ok or is_ols_exempt_ok
 
     if m_info is None:
