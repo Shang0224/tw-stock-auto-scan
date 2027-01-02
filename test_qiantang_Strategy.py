@@ -194,17 +194,17 @@ TEST_QIANTANG_STRATEGY = [
 
 
     #F2出量上輕目前值得參考的策略
-    st_qiantang_f2_volume_breakout_MID100_2,
-    st_qiantang_f2_volume_breakout_20261130_v3,
-    st_qiantang_f2_volume_breakout_20261130_v5,
-    st_qiantang_f2_volume_breakout_20261130_v6,
-    st_qiantang_f2_volume_breakout_20261130_v7,
-    #$st_qiantang_f2_volume_breakout_20260930,
+    #$st_qiantang_f2_volume_breakout_MID100_2,
+    #$st_qiantang_f2_volume_breakout_20261130_v3,
+    #$st_qiantang_f2_volume_breakout_20261130_v5,
+    #$st_qiantang_f2_volume_breakout_20261130_v6,
+    #$st_qiantang_f2_volume_breakout_20261130_v7,
     
-    #%st_qiantang_f2_volume_breakout_1207_1, #從20260930重新優化, 不是從1207_1開始
-    #%st_qiantang_f2_volume_breakout_1208,
-    #%st_qiantang_f2_volume_breakout_1208_1,
-    #%st_qiantang_f2_volume_breakout_1209,
+    #st_qiantang_f2_volume_breakout_20260930,    
+    #st_qiantang_f2_volume_breakout_1207_1, #從20260930重新優化, 不是從1207_1開始
+    #st_qiantang_f2_volume_breakout_1208,
+    #st_qiantang_f2_volume_breakout_1208_1,
+    #st_qiantang_f2_volume_breakout_1209,
     #st_qiantang_f2_volume_breakout, # F2: 出量上輕
 
     #st_qiantang_f2_volume_breakout_1206,
@@ -228,11 +228,13 @@ TEST_QIANTANG_STRATEGY = [
     #F3洗盤後目前值得參考的策略
     #$st_qiantang_f3_after_shakeout_mid100, #MID100專用策略
     #$st_qiantang_f3_after_shakeout_20261001,
-    #$st_qiantang_f3_after_shakeout_1102_1, # MID100 TW50共同策略
+    st_qiantang_f3_after_shakeout_1102_1, # MID100 TW50共同策略
     #$st_qiantang_f3_after_shakeout_mid100_1108,
 
     
-    #st_qiantang_f3_after_shakeout_TW50, #TW50專用策略
+    st_qiantang_f3_after_shakeout_TW50, #TW50專用策略
+    st_qiantang_f3_after_shakeout_TW50_1106,
+    
     #st_qiantang_f3_after_shakeout_ICDesign_1109, #ICDesign策略效果不佳, 暫停開發
 
     #st_qiantang_f3_after_shakeout,  # F3: 洗盤後    
@@ -261,7 +263,7 @@ TEST_QIANTANG_STRATEGY = [
     #st_qiantang_f3_after_shakeout_icdesign_1106,
 
 
-    #$st_qiantang_f3_after_shakeout_TW50_1106,
+    
     
     
     #$st_qiantang_f3_after_shakeout_20261001_1_1_5,  ## TW50共同策略, 重新回到st_qiantang_f3_after_shakeout_20261001_1_1_2
@@ -323,12 +325,12 @@ STOCK_MODE = "csv"
 #STOCK_INPUT = "data/TestData/qiantang_mid100_hot.csv"
 #STOCK_INPUT = "data/TestData/MID100_43.csv"
 #STOCK_INPUT = "data/TestData/qiantang_ICDesign_hot.csv"
-#STOCK_INPUT = os.getenv("STOCK_FILES", "data/MID100.csv")
+STOCK_INPUT = os.getenv("STOCK_FILES", "data/MID100.csv")
 #STOCK_INPUT = "data/TestData/qiantang_mid100_hot.csv"
 #STOCK_INPUT = "data/ICDesignList.csv,data/MID100.csv,data/TW50.csv"
 #STOCK_INPUT = "data/TW50.csv"
 #STOCK_INPUT = "data/TestData/qiantang_tw50_test.csv"
-STOCK_INPUT = "data/MID100.csv"
+#STOCK_INPUT = "data/MID100.csv"
 #STOCK_INPUT = "data/ICDesignList.csv"
 
 
